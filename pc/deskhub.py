@@ -1,0 +1,177 @@
+"""Windows companion: collect data and send newline-delimited JSON over USB."""
+import argparse
+import asyncio
+import ctypes
+from ctypes import wintypes
+import datetime as dt
+import json
+import re
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+
+import psutil
+import serial
+
+USER_AGENT = "DeskHub/1.0 (personal desktop dashboard)"
+
+
+def request_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=8) as response:
+        if response.status == 204:
+            return []
+        return json.load(response)
+
+
+def weather(config):
+    lat, lon = config.get("latitude"), config.get("longitude")
+    if lat is None or lon is None:
+        return "Set location in config"
+    query = urllib.parse.urlencode({"latitude": lat, "longitude": lon,
+        "current": "temperature_2m,weather_code", "temperature_unit": config.get("temperature_unit", "fahrenheit")})
+    current = request_json("https://api.open-meteo.com/v1/forecast?" + query)["current"]
+    code = current["weather_code"]
+    conditions = {0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Storm with hail", 99: "Storm with hail"}
+    unit = "F" if config.get("temperature_unit", "fahrenheit") == "fahrenheit" else "C"
+    return f"{current['temperature_2m']:.0f}{unit} {conditions.get(code, 'Code ' + str(code))}"
+
+
+def aviation(config, kind):
+    station = str(config.get("airport_icao", "")).strip().upper()
+    if not station:
+        return "Set airport ICAO in config"
+    if not re.fullmatch(r"[A-Z0-9]{4}", station):
+        return "Invalid airport ICAO"
+    query = urllib.parse.urlencode({"ids": station, "format": "json"})
+    records = request_json(f"https://aviationweather.gov/api/site/{kind}?{query}")
+    key = "rawOb" if kind == "metar" else "rawTAF"
+    return records[0].get(key, "Report unavailable") if records else "No report available"
+
+
+def temperatures(config):
+    data = request_json(config.get("hardware_monitor_url", "http://127.0.0.1:8085/data.json"))
+    candidates = {"cpu": [], "gpu": []}
+    def walk(node, hardware="", category=""):
+        hardware_id = str(node.get("HardwareId") or node.get("SensorId") or "").lower()
+        if hardware_id.startswith(("/cpu/", "/intelcpu/", "/amdcpu/")):
+            hardware = "cpu"
+        elif hardware_id.startswith(("/gpu-nvidia/", "/gpu-amd/", "/gpu-intel/")):
+            hardware = "gpu"
+        elif not hardware_id:
+            icon = str(node.get("ImageURL", "")).lower()
+            if icon.endswith("/cpu.png"):
+                hardware = "cpu"
+            elif icon.endswith(("/nvidia.png", "/ati.png", "/intel.png")):
+                hardware = "gpu"
+        category = str(node.get("Text", "")) if node.get("Text") == "Temperatures" else category
+        name = str(node.get("Text", ""))
+        value = node.get("RawValue")
+        # Older LibreHardwareMonitor versions expose only localized Value strings.
+        if value is None and category == "Temperatures":
+            match = re.search(r"-?\d+(?:[.,]\d+)?", str(node.get("Value", "")))
+            value = float(match.group().replace(",", ".")) if match else None
+        if hardware and category == "Temperatures" and isinstance(value, (int, float)):
+            lower = name.lower()
+            if not any(word in lower for word in ("distance", "critical", "limit", "resolution", "tjmax")):
+                preferred = any(word in lower for word in ("package", "tctl", "tdie", "gpu core"))
+                candidates[hardware].append((not preferred, name, value))
+        for child in node.get("Children", []):
+            walk(child, hardware, category)
+    walk(data)
+    def label(kind):
+        values = sorted(candidates[kind])
+        return f"{values[0][2]:.0f}C" if values else "--"
+    return f"CPU {label('cpu')}  GPU {label('gpu')}"
+
+
+def foreground():
+    if sys.platform != "win32":
+        return "Windows required"
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    hwnd = user32.GetForegroundWindow()
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    try:
+        return psutil.Process(pid.value).name().removesuffix(".exe")
+    except (psutil.Error, ValueError):
+        return "No active app"
+
+
+async def spotify():
+    from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
+    manager = await Manager.request_async()
+    sessions = manager.get_sessions()
+    session = next ( (s for s in sessions if "spotify" in s.source_app_user_model_id.lower()), None)
+    if session is None:
+        return "Spotify not playing"
+    props = await session.try_get_media_properties_async()
+    status = str(session.get_playback_info().playback_status).split(".")[-1]
+    return f"{props.title} - {props.artist}" + (" [paused]" if status == "PAUSED" or status == "5" else "")
+
+
+def safe(fn, fallback):
+    try:
+        return fn()
+    except Exception as error:
+        print(f"{fallback}: {error}", file=sys.stderr, flush=True)
+        return fallback
+
+
+def clean(value, limit=700):
+    return " ".join(str(value).encode("ascii", "replace").decode().split())[:limit]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="config.json")
+    parser.add_argument("--preview", action="store_true", help="print data instead of opening a serial port")
+    args = parser.parse_args()
+    with open(args.config, encoding="utf-8") as file:
+        config = json.load(file)
+    shared = {"weather": "Loading...", "metar": "Loading...", "taf": "Loading...", "temps": "Loading...", "music": "Loading..."}
+    lock = threading.Lock()
+    def poll(key, interval, fn, fallback):
+        while True:
+            value = safe(fn, fallback)
+            with lock:
+                shared[key] = clean(value)
+            time.sleep(interval)
+    jobs = [("weather", 600, lambda: weather(config), "Weather unavailable"),
+            ("metar", 600, lambda: aviation(config, "metar"), "METAR unavailable"),
+            ("taf", 1800, lambda: aviation(config, "taf"), "TAF unavailable"),
+            ("temps", 3, lambda: temperatures(config), "Temps unavailable"),
+            ("music", 3, lambda: asyncio.run(spotify()), "Spotify unavailable")]
+    for key, interval, fn, fallback in jobs:
+        threading.Thread(target=poll, args=(key, interval, fn, fallback), daemon=True).start()
+    connection = None
+    while True:
+        with lock:
+            payload = dict(shared)
+        payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(safe(foreground, "App unavailable")))
+        line = json.dumps(payload, ensure_ascii=True, separators=(",", ":")) + "\n"
+        if args.preview:
+            print(line, end="", flush=True)
+        else:
+            try:
+                if connection is None:
+                    connection = serial.Serial(config["serial_port"], 115200, timeout=1, write_timeout=2)
+                    time.sleep(2)  # Many ESP32 boards reset when the port opens.
+                connection.write(line.encode("ascii"))
+            except (serial.SerialException, OSError) as error:
+                print(f"Serial connection: {error}; retrying", file=sys.stderr, flush=True)
+                if connection is not None:
+                    connection.close()
+                connection = None
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nDeskHub stopped.")

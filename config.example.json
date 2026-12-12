@@ -1,0 +1,8 @@
+{
+  "serial_port": "COM3",
+  "latitude": 40.69134,
+  "longitude": -73.85851,
+  "temperature_unit": "fahrenheit",
+  "airport_icao": "KLGA",
+  "hardware_monitor_url": "http://127.0.0.1:8085/data.json"
+}
