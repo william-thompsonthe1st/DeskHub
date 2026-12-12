@@ -27,15 +27,57 @@ The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to
 | Current LAFVIN kit, 0.96-inch | `firmware/DeskHub/DeskHub.ino` | 128 × 64 SSD1306, I2C |
 | Future 2.42-inch option | `firmware/DeskHub_Large/DeskHub_Large.ino` | 128 × 64 SSD1309, I2C |
 
-The [LAFVIN kit manual](https://manuals.plus/lafvin/esp32-basic-starter-kit-manual.pdf) identifies the included OLED as a 128 × 64 SSD1306. For the larger version, an example is a [2.42-inch 128 × 64 SSD1309 I2C module](https://innovicetech.com/product/2-42-inch-oled-display-ssd1309-i2c/). Check the controller, interface, voltage and pin labels on the actual module before buying or wiring it; some 2.42-inch screens use SPI by default or need hardware reconfiguration for I2C. My earlier suggestion called the larger screen SSD1306; SSD1309 is a common controller for this size, so the second sketch targets SSD1309 instead.
+The [LAFVIN kit manual](https://manuals.plus/lafvin/esp32-basic-starter-kit-manual.pdf) identifies the included OLED as a 128 × 64 SSD1306. For the larger version, an example is a [2.42-inch 128 × 64 SSD1309 I2C module](https://innovicetech.com/product/2-42-inch-oled-display-ssd1309-i2c/). Check the controller, interface, voltage and pin labels on the actual module before buying or wiring it; some 2.42-inch screens use SPI by default or need hardware reconfiguration for I2C.
 
 Both example displays have the same 128 × 64 resolution: the larger one makes pixels and text physically bigger, but does not show more content at once. Both sketches use the same PC companion and configuration. If you later choose a screen with a different resolution or controller, its firmware and layout will need adaptation.
 
-## Parts and wiring
+## Hardware requirements
 
-- A Windows 10 (1809 or later) or Windows 11 PC, USB data cable, and a conventional ESP32 DevKit board.
-- The kit's SSD1306 I2C OLED, or the compatible SSD1309 I2C example above, that accepts 3.3 V logic. Confirm the pin labels and voltage of your specific module before wiring it.
-- On a common ESP32 DevKit: OLED **GND → GND**, **VCC → 3V3**, **SDA → GPIO 21**, **SCL → GPIO 22**. The sketch defaults to address `0x3C`; change `OLED_ADDRESS`, `SDA_PIN`, or `SCL_PIN` if your board differs. Pin numbers are not universal across ESP32 models. Avoid 5 V I2C pull-ups on the ESP32.
+| Part | Requirement |
+| --- | --- |
+| Computer | Windows 10 version 1809 or later, or Windows 11, with a USB port and internet access for weather and aviation data |
+| ESP32 | LAFVIN ESP32 development board from the basic starter kit |
+| Current display | The kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED |
+| USB cable | A USB **data** cable that fits the ESP32 board; it supplies power and carries data to and from the PC |
+| Jumper wires | Four wires to connect the OLED's power, ground, SDA and SCL pins to the ESP32 |
+| Breadboard | Optional; useful for making temporary connections with the starter kit |
+| Future display | Optional 2.42-inch, 128 × 64 SSD1309 I2C OLED module, with 3.3 V-compatible power and logic, and its own reset circuit |
+
+The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply, buttons or extra sensors for this project. PC temperatures come from the PC's own available sensors.
+
+## Hardware assembly and wiring
+
+The following wiring matches the LAFVIN starter-kit ESP32 and its four-pin I2C OLED. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone.
+
+| OLED pin | ESP32 connection | Purpose |
+| --- | --- | --- |
+| `GND` | `GND` | Common ground |
+| `VCC` or `VIN` | `3V3` | 3.3 V power |
+| `SDA` | `GPIO 21` (often labeled `21`) | I2C data |
+| `SCL` | `GPIO 22` (often labeled `22`) | I2C clock |
+
+```text
+LAFVIN ESP32                    0.96-inch I2C OLED
+------------                    -------------------
+3V3  -------------------------- VCC / VIN
+GND  -------------------------- GND
+GPIO 21 ----------------------- SDA
+GPIO 22 ----------------------- SCL
+
+Windows PC -- USB data cable -- ESP32 USB port
+```
+
+1. With USB disconnected, place the ESP32 on the breadboard if desired, ensuring its pins do not short together. The display can also connect directly with suitable jumper wires.
+2. Connect `GND` to `GND` and the display's `VCC`/`VIN` to the ESP32's `3V3` pin.
+3. Connect the display's `SDA` to GPIO 21 and `SCL` to GPIO 22.
+4. Recheck each connection against the printed labels, including the power and ground wires. Connect the USB data cable between the ESP32 and the Windows PC.
+5. Continue with the Arduino installation and upload below. Once the sketch is running, the display should say `Waiting for PC...` until the Windows companion starts and sends data.
+
+The sketches default to I2C address `0x3C`, SDA GPIO 21 and SCL GPIO 22. If your board or display differs, adjust `OLED_ADDRESS`, `SDA_PIN` or `SCL_PIN` near the top of the selected sketch. GPIO numbers and display pin order are not universal. Use 3.3 V-compatible I2C logic and avoid pull-ups to 5 V on ESP32 pins.
+
+### Future 2.42-inch display
+
+For a four-pin SSD1309 **I2C** module that accepts 3.3 V power and logic and has its own reset circuit, use the same labeled connections in the table and upload `DeskHub_Large.ino`. Disconnect power before swapping displays. If your module has extra pins or ships in SPI mode, follow its manufacturer instructions for configuring I2C, power and reset; the four-wire table alone may not be sufficient. A module with a different controller, address, pinout or resolution may need changes to the sketch.
 
 ## 1. Flash the ESP32
 
