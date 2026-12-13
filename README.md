@@ -1,5 +1,7 @@
 # DeskHub: ESP32 monochrome PC dashboard
 
+<img src="docs/deskhub-logo.png" alt="DeskHub logo" width="720">
+
 An initial, USB-connected dashboard for a Windows PC and an ESP32. It rotates between a clock/weather/PC temperature page, Spotify, the foreground application, the latest METAR, and the latest TAF. The PC collects the information; the ESP32 draws it in monochrome pixels. Long reports are limited to 700 characters.
 
 The pages rotate automatically; a pushbutton is optional and is not needed to use DeskHub. If connected, it changes display pages but does not control PC applications. An OLED is a self-lit display rather than an LCD.

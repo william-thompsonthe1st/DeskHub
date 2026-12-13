@@ -6,6 +6,7 @@ Notable changes to this project will be documented here.
 
 ### Added
 
+- Add the DeskHub logo to the project README.
 - Show Spotify album artwork as a 16 × 16 monochrome bitmap when Windows provides it.
 - Background Windows start/stop launchers that do not need an open command window.
 - Configurable carousel idle time, page duration and report scrolling speed.
