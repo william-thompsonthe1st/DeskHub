@@ -4,6 +4,39 @@ An initial, USB-connected dashboard for a Windows PC and an ESP32. It rotates be
 
 One pushbutton changes display pages. It does not control PC applications. An OLED is a self-lit display rather than an LCD.
 
+## Prerequisites
+
+Gather the parts and install the software below before starting. The [wiring instructions](#hardware-assembly-and-wiring), [Arduino setup](#1-flash-the-esp32), and [PC setup](#2-configure-the-pc-companion) follow later in this README.
+
+### Materials
+
+- Windows 10 version 1809 or later, or Windows 11 PC, with a USB port and internet access for weather and aviation data.
+- LAFVIN ESP32 development board and the kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED.
+- One normally open momentary pushbutton, six jumper wires, and an optional breadboard for shared ground and temporary wiring.
+- A USB **data** cable compatible with the ESP32 board, for power, uploads, and PC communication.
+- Optional future upgrade: a compatible 2.42-inch 128 × 64 SSD1309 I2C OLED with 3.3 V-compatible power and logic. Use its separate sketch and check its reset and interface requirements before wiring.
+
+### Software to install
+
+- [Arduino IDE](https://www.arduino.cc/en/software/) and the [ESP32 board package by Espressif Systems](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html), for compiling and uploading the firmware.
+- [Python 3.11 or later for Windows](https://www.python.org/downloads/), for the PC companion. Install its Python packages with `pip install -r requirements.txt` as shown in the PC setup section.
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), required for the optional CPU/GPU temperature readings; enable its remote web server as described below.
+- Spotify desktop, for Spotify song information. The app must expose its media session to Windows.
+
+### Arduino libraries
+
+Install these through Arduino IDE's **Library Manager**, as detailed in [Arduino setup](#arduino-board-package-and-libraries):
+
+| Library | Current 0.96-inch screen | Future 2.42-inch screen |
+| --- | --- | --- |
+| ArduinoJson **6.21.6** | Required | Required |
+| Adafruit SSD1306 | Required | — |
+| Adafruit GFX Library | Required | — |
+| Adafruit BusIO | Required dependency | — |
+| U8g2 | — | Required |
+
+The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` in the same folder as the sketch; it is part of DeskHub, not a library to install. The PC companion uses the separate Python packages `pyserial`, `psutil`, and `winrt-Windows.Media.Control`, listed in [requirements.txt](requirements.txt).
+
 ## How it works
 
 The two `.ino` sketches are **Arduino C++** and can be opened, compiled, and uploaded using the Arduino IDE. One sketch is for the LAFVIN starter-kit display and one is for a compatible larger display; upload only the one for the screen connected to your ESP32.
