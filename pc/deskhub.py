@@ -1,4 +1,4 @@
-"""Windows companion: collect data and send newline-delimited JSON over USB."""
+"""Windows companion: send checksummed JSON frames over USB."""
 import argparse
 import asyncio
 import ctypes
@@ -11,6 +11,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+import zlib
 
 import psutil
 import serial
@@ -203,6 +204,12 @@ def clean(value, limit=700):
     return " ".join(str(value).encode("ascii", "replace").decode().split())[:limit]
 
 
+def encode_frame(payload):
+    body = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+    checksum = zlib.crc32(body) & 0xFFFFFFFF
+    return f"@{checksum:08X} ".encode("ascii") + body + b"\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="config.json")
@@ -237,15 +244,15 @@ def main():
         if sampled_at is not None and payload["music_state"] == "playing" and payload["music_duration"] > 0:
             payload["music_position"] = min(payload["music_duration"], payload["music_position"] + int(time.monotonic() - sampled_at))
         payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(safe(foreground, "App unavailable")))
-        line = json.dumps(payload, ensure_ascii=True, separators=(",", ":")) + "\n"
+        line = encode_frame(payload)
         if args.preview:
-            print(line, end="", flush=True)
+            print(line[10:].decode("ascii"), end="", flush=True)
         else:
             try:
                 if connection is None:
                     connection = serial.Serial(config["serial_port"], 115200, timeout=1, write_timeout=2)
                     time.sleep(2)  # Many ESP32 boards reset when the port opens.
-                connection.write(line.encode("ascii"))
+                connection.write(line)
             except (serial.SerialException, OSError) as error:
                 print(f"Serial connection: {error}; retrying", file=sys.stderr, flush=True)
                 if connection is not None:

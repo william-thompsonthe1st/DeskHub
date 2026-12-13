@@ -35,13 +35,13 @@ Install these through Arduino IDE's **Library Manager**, as detailed in [Arduino
 | Adafruit BusIO | Required dependency | — |
 | U8g2 | — | Required |
 
-The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` in the same folder as the sketch; it is part of DeskHub, not a library to install. The PC companion uses the separate Python packages `pyserial`, `psutil`, and `winrt-Windows.Media.Control`, listed in [requirements.txt](requirements.txt).
+The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` and `SerialFrame.h` in the same folder as the sketch; they are part of DeskHub, not libraries to install. The PC companion uses the separate Python packages `pyserial`, `psutil`, and `winrt-Windows.Media.Control`, listed in [requirements.txt](requirements.txt).
 
 ## How it works
 
 The two `.ino` sketches are **Arduino C++** and can be opened, compiled, and uploaded using the Arduino IDE. One sketch is for the LAFVIN starter-kit display and one is for a compatible larger display; upload only the one for the screen connected to your ESP32.
 
-The Windows companion is a separate **Python** program. It reads the Windows Spotify media session and foreground process, optionally obtains temperatures from LibreHardwareMonitor, downloads weather and aviation reports, and sends compact JSON over the USB serial connection once a second. The ESP32 does not connect to Wi-Fi and does not run the Python program. The companion must run while the display is in use.
+The Windows companion is a separate **Python** program. It reads the Windows Spotify media session and foreground process, optionally obtains temperatures from LibreHardwareMonitor, downloads weather and aviation reports, and sends compact checksummed JSON frames over USB once a second. The ESP32 rejects damaged frames and retains the last complete update. The ESP32 does not connect to Wi-Fi and does not run the Python program. The companion must run while the display is in use.
 
 | Display page | Information | Refresh |
 | --- | --- | --- |
@@ -53,9 +53,9 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 
 The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to `KLGA` (LaGuardia). PC temperatures are in Celsius; weather defaults to Fahrenheit. Change these settings in your local configuration file.
 
-After **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for **20 seconds**. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until another 20 seconds of inactivity; holding it does not repeatedly advance.
+After **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for **15 seconds**. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until another 20 seconds of inactivity; holding it does not repeatedly advance.
 
-Long date, weather, METAR, TAF, and app text scrolls vertically when needed. Each top-to-bottom pass takes **10 seconds** and then resets, so it repeats twice during a 20-second carousel page. The scrolling speed depends on the report length; very long reports move faster to fit the ten-second pass. Reports are limited to 700 characters. Long Spotify titles, artists and albums scroll horizontally.
+Long date, weather, METAR, TAF, and app text scrolls vertically when needed, advancing one line every **two seconds** with a pause at each end. METAR and TAF scrolling resumes where it left off when the carousel returns to that report, so a long TAF can take multiple visits to finish before it returns to the top. Reports are limited to 700 characters. Long Spotify titles, artists and albums scroll horizontally.
 
 The Spotify page shows a progress bar and elapsed/total time if Windows provides timeline data; unavailable times appear as `--:--`. A `>` symbol indicates playing and `||` indicates paused. These are status indicators, not playback controls. Album and timing details depend on what the media session exposes.
 
@@ -147,12 +147,12 @@ In Arduino IDE, open **Sketch → Include Library → Manage Libraries...** and 
 
 When prompted to install dependencies, choose **Install all**. You can also search for Adafruit GFX Library and Adafruit BusIO separately if the IDE does not install them automatically. DeskHub uses the ArduinoJson 6 API; select a 6.x version rather than relying on the latest major version. The Arduino libraries are installed separately through Library Manager, not bundled in this repository.
 
-`PageController.h` is part of DeskHub, not an external library. Keep it in the same sketch folder as its `.ino` file when copying or downloading the project. The `requirements.txt` file contains separate **Python** packages for the Windows companion; it does not install Arduino libraries.
+`PageController.h` and `SerialFrame.h` are part of DeskHub, not external libraries. Keep them in the same sketch folder as their `.ino` file when copying or downloading the project. The `requirements.txt` file contains separate **Python** packages for the Windows companion; it does not install Arduino libraries. Update the firmware and PC companion together because their serial protocol must match.
 
 ### Compile and upload
 
 1. Open the sketch for your display from the table above. Select the ESP32 board matching your LAFVIN kit under **Tools → Board**, and its COM port under **Tools → Port**. For the LAFVIN ESP32 tested with this project, set **Tools → Flash Size → 4MB (32Mb)**; choose the actual flash size if using a different board.
-2. Select **Sketch → Verify/Compile**. If a header is missing, check the library name and installation in Library Manager; if `PageController.h` is missing, restore it to the sketch folder.
+2. Select **Sketch → Verify/Compile**. If a header is missing, check the library name and installation in Library Manager; if `PageController.h` or `SerialFrame.h` is missing, restore it to the sketch folder.
 3. Select **Sketch → Upload**. Close Arduino Serial Monitor afterward so the PC companion can use the port. The larger-screen sketch assumes an I2C module with its own reset circuit; use the actual module's wiring and setup instructions if it has additional pins.
 
 If upload stops at `Connecting...` or reports `No serial data received`, close the PC companion and Arduino Serial Monitor, confirm the ESP32 board and COM port in **Tools**, then try again while holding the ESP32 board's **BOOT** button. Release BOOT when Arduino starts writing. If that does not work, hold BOOT, briefly press and release **EN** (reset), then continue holding BOOT until writing starts. The LAFVIN manual identifies **DOIT ESP32 DEVKIT V1** for the kit board; confirm that it matches your actual board. Try a USB data cable, a different USB port and an upload speed of 115200 if needed. Disconnect external wiring with USB unplugged and retry the bare board if the failure persists. See [Espressif's troubleshooting guide](https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html).
@@ -220,6 +220,8 @@ It keeps running in that window. To inspect the data without a board attached, r
 | ESP32 heats rapidly or the power LED goes out | Unplug USB immediately and let the board cool. Disconnect the breadboard and external wiring, inspect for shorts, and do not keep powering it if the bare board heats up or smells damaged. |
 | ESP32 repeatedly resets with `Detected size(4096k) smaller than ... (16384k)` | The selected flash size is larger than the physical chip. For a board reporting 4096k, select **Tools → Flash Size → 4MB (32Mb)** and re-upload the sketch. A core-dump error following this message can be a consequence of the failed startup. |
 | Display is blank or says `Waiting for PC...` | Check display power, I2C pins, address, controller and resolution. For `Waiting for PC...`, check the companion, COM port and USB data cable. |
+| Spotify page says `Restart PC companion` or shows no details after an update | Stop and restart the PC companion using the updated project files, then re-upload the matching ESP32 sketch. The newer Spotify display needs both the current PC companion and firmware. |
+| Display blinks or combines unrelated data | Restart the companion and confirm the current firmware is uploaded. The firmware buffers serial packets and keeps the last complete update; check the USB data cable if errors continue. |
 | Button does nothing or repeatedly triggers | Check that D13 connects to GND **only when pressed**. Check the four-leg switch orientation and breadboard rows. |
 | Display says `Temps disabled` | This is expected by default. Temperature monitoring is optional; no LibreHardwareMonitor installation is needed for the other features. See [PC setup](#2-configure-the-pc-companion) to enable it later. |
 | `Temps unavailable` or connection refused | If you want temperatures, run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), enable **Options → Remote Web Server → Run**, and confirm the configured address and port match. To stop using it, set `enable_temperatures` to `false` or remove the setting, then restart the PC companion. No ESP32 re-upload is needed. |

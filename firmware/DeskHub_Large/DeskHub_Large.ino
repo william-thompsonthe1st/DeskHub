@@ -4,6 +4,7 @@
 #include <U8g2lib.h>
 #include <ArduinoJson.h>
 #include "PageController.h"
+#include "SerialFrame.h"
 
 // 2.42-inch 128x64 SSD1309 I2C display. Check your module before wiring.
 constexpr int SDA_PIN = 21;
@@ -15,9 +16,15 @@ constexpr int HEIGHT = 64;
 U8G2_SSD1309_128X64_NONAME0_F_HW_I2C screen(U8G2_R0, U8X8_PIN_NONE, SCL_PIN, SDA_PIN);
 
 StaticJsonDocument<4096> data;
+StaticJsonDocument<4096> incoming;
 String input;
+bool discardingFrame = false;
 unsigned long lastPacket = 0;
 PageController pages;
+unsigned long visibleTime[5] = {0};
+unsigned long lastFrameTime = 0;
+unsigned int lastPage = 0;
+String lastReport[2];
 const char *titles[] = {"DESKHUB", "SPOTIFY", "ACTIVE APP", "METAR", "TAF"};
 
 void printLine(int y, const String &value) {
@@ -25,8 +32,8 @@ void printLine(int y, const String &value) {
   screen.print(value);
 }
 
-// The visible area contains six 21-character rows. Long content makes a
-// complete top-to-bottom pass in ten seconds, then starts again at the top.
+// Long content advances one row every two seconds, with a short pause
+// at each end. Reports resume where they left off on the next visit.
 void drawReport(const String &report, unsigned long elapsed) {
   constexpr int CHARS_PER_LINE = 21;
   constexpr int VISIBLE_LINES = 6;
@@ -43,12 +50,7 @@ void drawReport(const String &report, unsigned long elapsed) {
     ++lineCount;
     if (pos < report.length() && report[pos] == '\n') ++pos;
   }
-  int first = 0;
-  if (lineCount > VISIBLE_LINES) {
-    unsigned long phase = elapsed % 10000UL;
-    int last = lineCount - VISIBLE_LINES;
-    first = phase >= 9000UL ? last : (last * phase) / 9000UL;
-  }
+  int first = PageController::firstVisibleLine(lineCount, elapsed);
   for (int row = 0; row < VISIBLE_LINES && first + row < lineCount; ++row) {
     int i = first + row;
     printLine(16 + row * 8, report.substring(starts[i], starts[i] + lengths[i]));
@@ -88,6 +90,7 @@ void drawMusic(unsigned long elapsed) {
 }
 
 void setup() {
+  Serial.setRxBufferSize(8192);  // Keep a whole PC packet while the OLED is drawing.
   Serial.begin(115200);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   pages.begin(millis(), digitalRead(BUTTON_PIN) == LOW);
@@ -102,16 +105,26 @@ void loop() {
   while (Serial.available()) {
     char ch = Serial.read();
     if (ch == '\n') {
-      if (!deserializeJson(data, input)) lastPacket = millis();
+      if (!discardingFrame && SerialFrame::valid(input.c_str(), input.length())) {
+        DeserializationError error = deserializeJson(incoming, input.c_str() + 10);
+        if (!error && incoming["clock"].is<const char *>() && incoming["taf"].is<const char *>()) {
+          data.set(incoming);  // Keep the last good page data if a packet is incomplete.
+          lastPacket = millis();
+        }
+      }
       input = "";
-    } else if (ch != '\r') {
+      discardingFrame = false;
+    } else if (ch != '\r' && !discardingFrame) {
       if (input.length() < 4095) input += ch;
-      else input = "";
+      else discardingFrame = true;  // Ignore the rest until the next newline.
     }
   }
   unsigned long now = millis();
+  if (lastFrameTime != 0) visibleTime[lastPage] += now - lastFrameTime;
+  lastFrameTime = now;
   pages.update(now, digitalRead(BUTTON_PIN) == LOW);
   const unsigned int page = pages.currentPage();
+  lastPage = page;
   const unsigned long pageElapsed = pages.elapsedOnPage(now);
   screen.clearBuffer();
   if (lastPacket == 0 || now - lastPacket > 10000) {
@@ -129,11 +142,17 @@ void loop() {
       screen.setCursor(110, 7);
       String state = data["music_state"] | "unknown";
       screen.print(state == "paused" ? "||" : state == "playing" ? ">" : "--");
-      drawMusic(pageElapsed);
+      if (data["music_title"].isNull()) printLine(16, "Restart PC companion");
+      else drawMusic(pageElapsed);
     } else if (page == 2) {
       drawReport(String(data["app"] | "--"), pageElapsed);
     } else {
-      drawReport(String(data[page == 3 ? "metar" : "taf"] | "--"), pageElapsed);
+      String report = data[page == 3 ? "metar" : "taf"] | "--";
+      if (report != lastReport[page - 3]) {
+        lastReport[page - 3] = report;
+        visibleTime[page] = 0;
+      }
+      drawReport(report, visibleTime[page]);
     }
   }
   screen.sendBuffer();

@@ -6,7 +6,7 @@ class PageController {
  public:
   static constexpr uint32_t DEBOUNCE_MS = 35;
   static constexpr uint32_t IDLE_MS = 20000;
-  static constexpr uint32_t ROTATE_MS = 20000;
+  static constexpr uint32_t ROTATE_MS = 15000;
   static constexpr uint8_t PAGE_COUNT = 5;
 
   void begin(uint32_t now, bool pressed) {
@@ -31,6 +31,19 @@ class PageController {
     if (now - lastInteraction >= IDLE_MS && now - pageStarted >= ROTATE_MS) {
       advance(now);
     }
+  }
+
+  static uint16_t firstVisibleLine(uint16_t lineCount, uint32_t elapsed) {
+    const uint16_t visible = 6;
+    if (lineCount <= visible) return 0;
+    const uint32_t rowMs = 2000;
+    const uint32_t holdMs = 2000;
+    const uint16_t last = lineCount - visible;
+    const uint32_t travel = last * rowMs;
+    const uint32_t phase = elapsed % (holdMs + travel + holdMs);
+    if (phase >= holdMs + travel) return last;
+    if (phase >= holdMs) return 1 + (phase - holdMs) / rowMs;
+    return 0;
   }
 
   uint8_t currentPage() const { return page; }
