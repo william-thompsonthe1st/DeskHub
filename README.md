@@ -154,14 +154,23 @@ When prompted to install dependencies, choose **Install all**. You can also sear
 
 ## 2. Configure the PC companion
 
-Install [Python 3.11 or later](https://www.python.org/downloads/) for Windows, then in PowerShell from this project folder:
+Install [Python 3.11 or later](https://www.python.org/downloads/) for Windows. Open PowerShell and change to the DeskHub project folder (the folder containing `requirements.txt`). For example, replace the path below with the location where you saved the project:
 
 ```powershell
-py -3 -m venv .venv
+Set-Location 'C:\path\to\DeskHub'
+```
+
+Then run these commands one at a time:
+
+```powershell
+python --version
+python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-Copy-Item config.example.json config.json
+if (-not (Test-Path config.json)) { Copy-Item config.example.json config.json }
 notepad config.json
 ```
+
+The version should be Python 3.11 or later. If `python` is not recognized, enable the Python launcher or add Python to PATH when installing it; alternatively, if `py -3 --version` works, use `py -3 -m venv .venv` to create the environment. The remaining commands stay the same. These commands invoke the virtual environment's Python directly, so you do not need to activate it or change PowerShell's execution policy. The conditional copy preserves an existing `config.json`.
 
 The example config is set to Woodhaven, Queens, ZIP 11421 (approximate coordinates 40.69134, -73.85851), and airport `KLGA`. Set `serial_port` to the COM port shown in Arduino IDE or Device Manager; `COM3` is only an example. `temperature_unit` is `fahrenheit` or `celsius` for local weather; PC sensor temperatures are always Celsius. The local `config.json` is ignored by Git so it can contain your own settings.
 
@@ -180,6 +189,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 - Weather comes from [Open-Meteo's current weather API](https://open-meteo.com/en/docs), refreshed every 10 minutes. METAR and TAF come from the [Aviation Weather Center Data API](https://aviationweather.gov/data/api/), refreshed every 10 and 30 minutes respectively. These are the latest reports returned by the service, not necessarily reports issued today; some stations have no TAF. This dashboard is not a flight briefing source.
 - Spotify, the app, and temperatures update every few seconds. If a data source cannot be reached, its page shows unavailable; check the console for details.
 - If the display is blank, check power, I2C pins, address, controller and resolution. If it says `Waiting for PC...`, check the COM port, USB data cable, PC companion, and that no other program has the serial port open.
+- If PowerShell cannot find `requirements.txt` or `.venv\Scripts\python`, change to the folder containing this README and run the PC setup commands there. If `py -3` reports no installed Python but `python --version` works, use `python -m venv .venv`. If package installation fails, check the full error and your PC's internet access.
 - If the button does nothing or continuously triggers, check that it connects D13 (GPIO 13) to GND **only when pressed**. Check its four-leg orientation and breadboard rows, and confirm the selected sketch's `BUTTON_PIN` matches the wiring.
 - The PC must stay on and the companion must be running. The ESP32 reconnects when data resumes; no Wi-Fi credentials are stored on it.
 
