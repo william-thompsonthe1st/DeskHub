@@ -7,7 +7,7 @@
 // Adjust these for your ESP32 board and display.
 constexpr int SDA_PIN = 21;
 constexpr int SCL_PIN = 22;
-constexpr int BUTTON_PIN = 27;  // Momentary switch between this pin and GND.
+constexpr int BUTTON_PIN = 13;  // Momentary switch between D13/GPIO 13 and GND.
 constexpr int OLED_ADDRESS = 0x3C;
 constexpr int WIDTH = 128;
 constexpr int HEIGHT = 64;

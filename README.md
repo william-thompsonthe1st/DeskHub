@@ -72,18 +72,18 @@ GPIO 21 ----------------------- SDA
 GPIO 22 ----------------------- SCL
 
 Windows PC -- USB data cable -- ESP32 USB port
-ESP32 GPIO 27 -------- pushbutton -------- ESP32 GND
+ESP32 D13 / GPIO 13 --- pushbutton -------- ESP32 GND
 ```
 
 1. With USB disconnected, place the ESP32 on the breadboard if desired, ensuring its pins do not short together. The display can also connect directly with suitable jumper wires.
 2. Connect `GND` to `GND` and the display's `VCC`/`VIN` to the ESP32's `3V3` pin.
 3. Connect the display's `SDA` to GPIO 21 and `SCL` to GPIO 22.
-4. Connect one terminal of the normally open pushbutton to `GPIO 27` and the other to ESP32 `GND`. The button and display may share ground using a breadboard ground rail or another ESP32 GND pin. The sketch enables the ESP32's internal pull-up, so no external resistor or connection to 3V3 is needed for the button.
+4. Connect one terminal of the normally open pushbutton to `D13` (GPIO 13) and the other to ESP32 `GND`. The button and display may share ground using a breadboard ground rail or another ESP32 GND pin. The sketch enables the ESP32's internal pull-up, so no external resistor or connection to 3V3 is needed for the button.
 5. Many four-leg tactile switches have two legs already connected on each side. Connect across the two sides that only make contact when pressed; check the switch datasheet or use a multimeter in continuity mode if unsure. Place it across the breadboard's center gap when its pin spacing permits.
 6. Recheck each connection against the printed labels, including the power and ground wires. Connect the USB data cable between the ESP32 and the Windows PC.
 7. Continue with the Arduino installation and upload below. Once the sketch is running, the display should say `Waiting for PC...` until the Windows companion starts and sends data.
 
-The sketches default to I2C address `0x3C`, SDA GPIO 21, SCL GPIO 22 and button GPIO 27. If your board or display differs, adjust `OLED_ADDRESS`, `SDA_PIN`, `SCL_PIN` or `BUTTON_PIN` near the top of the selected sketch. GPIO numbers and display pin order are not universal. Use 3.3 V-compatible I2C logic and avoid pull-ups to 5 V on ESP32 pins.
+The sketches default to I2C address `0x3C`, SDA GPIO 21, SCL GPIO 22 and button D13 (GPIO 13). If your board or display differs, adjust `OLED_ADDRESS`, `SDA_PIN`, `SCL_PIN` or `BUTTON_PIN` near the top of the selected sketch. GPIO numbers and display pin order are not universal. Use 3.3 V-compatible I2C logic and avoid pull-ups to 5 V on ESP32 pins.
 
 ### Future 2.42-inch display
 
@@ -123,7 +123,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 - Weather comes from [Open-Meteo's current weather API](https://open-meteo.com/en/docs), refreshed every 10 minutes. METAR and TAF come from the [Aviation Weather Center Data API](https://aviationweather.gov/data/api/), refreshed every 10 and 30 minutes respectively. These are the latest reports returned by the service, not necessarily reports issued today; some stations have no TAF. This dashboard is not a flight briefing source.
 - Spotify, the app, and temperatures update every few seconds. If a data source cannot be reached, its page shows unavailable; check the console for details.
 - If the display is blank, check power, I2C pins, address, controller and resolution. If it says `Waiting for PC...`, check the COM port, USB data cable, PC companion, and that no other program has the serial port open.
-- If the button does nothing or continuously triggers, check that it connects GPIO 27 to GND **only when pressed**. Check its four-leg orientation and breadboard rows, and confirm the selected sketch's `BUTTON_PIN` matches the wiring.
+- If the button does nothing or continuously triggers, check that it connects D13 (GPIO 13) to GND **only when pressed**. Check its four-leg orientation and breadboard rows, and confirm the selected sketch's `BUTTON_PIN` matches the wiring.
 - The PC must stay on and the companion must be running. The ESP32 reconnects when data resumes; no Wi-Fi credentials are stored on it.
 
 ## Project files and community

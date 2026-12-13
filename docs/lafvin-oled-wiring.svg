@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" role="img" aria-labelledby="title desc">
   <title id="title">LAFVIN ESP32, OLED and page button wiring</title>
-  <desc id="desc">Connect ESP32 3V3 to OLED VCC, GND to OLED GND, GPIO 21 to SDA, and GPIO 22 to SCL. Connect a normally open pushbutton between GPIO 27 and ESP32 ground. Pin positions are illustrative; use the labels on the actual devices.</desc>
+  <desc id="desc">Connect ESP32 3V3 to OLED VCC, GND to OLED GND, GPIO 21 to SDA, and GPIO 22 to SCL. Connect a normally open pushbutton between D13 (GPIO 13) and ESP32 ground. Pin positions are illustrative; use the labels on the actual devices.</desc>
   <rect width="1000" height="720" fill="#f5f7fa"/>
   <text x="500" y="54" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="bold" fill="#152238">ESP32 + OLED + page button</text>
   <text x="500" y="86" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" fill="#46546a">OLED wiring and momentary button connections</text>
@@ -31,7 +31,7 @@
   </g>
   <rect x="125" y="480" width="750" height="140" rx="12" fill="#fff" stroke="#c8d2dd" stroke-width="2"/>
   <text x="500" y="510" text-anchor="middle" font-family="Arial, sans-serif" font-size="19" font-weight="bold" fill="#26384c">Normally open momentary pushbutton</text>
-  <text x="205" y="558" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#26384c">ESP32 GPIO 27</text>
+  <text x="205" y="558" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#26384c">ESP32 D13</text>
   <path d="M352 552 H437 M491 552 H638" stroke="#8255ac" stroke-width="5" fill="none"/>
   <circle cx="437" cy="552" r="5" fill="#fff" stroke="#8255ac" stroke-width="3"/>
   <circle cx="491" cy="552" r="5" fill="#fff" stroke="#8255ac" stroke-width="3"/>
