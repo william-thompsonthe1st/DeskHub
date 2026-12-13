@@ -6,6 +6,7 @@ Notable changes to this project will be documented here.
 
 ### Added
 
+- A debounced GPIO 27 pushbutton to cycle display pages, with automatic 10-second rotation after three minutes of inactivity.
 - Arduino C++ firmware for the LAFVIN kit's 0.96-inch SSD1306 OLED and a future 2.42-inch SSD1309 I2C OLED.
 - Windows companion for Spotify, foreground application, CPU/GPU temperatures, weather, date and time, METAR, and TAF.
 - Example settings for Woodhaven, NY 11421 and LaGuardia Airport (KLGA).
@@ -14,4 +15,4 @@ Notable changes to this project will be documented here.
 ### Known limitations
 
 - Firmware and integrations have not yet been verified on the physical hardware or with live services in the development environment.
-- The current project is display-only and requires the Windows companion to be running.
+- The button changes display pages only; PC data requires the Windows companion to be running.

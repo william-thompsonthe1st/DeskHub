@@ -2,7 +2,7 @@
 
 An initial, USB-connected dashboard for a Windows PC and an ESP32. It rotates between a clock/weather/PC temperature page, Spotify, the foreground application, the latest METAR, and the latest TAF. The PC collects the information; the ESP32 draws it in monochrome pixels. Reports are shown in successive blocks; long reports are limited to 700 characters.
 
-This is display-only; no buttons or PC controls are wired in yet. An OLED is a self-lit display rather than an LCD.
+One pushbutton changes display pages. It does not control PC applications. An OLED is a self-lit display rather than an LCD.
 
 ## How it works
 
@@ -19,6 +19,10 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 | TAF | Latest forecast available for the configured airport | Every 30 minutes |
 
 The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to `KLGA` (LaGuardia). PC temperatures are in Celsius; weather defaults to Fahrenheit. Change these settings in your local configuration file.
+
+Press the button once to advance to the next page; holding it does not repeatedly advance. The selected page stays on screen while the button is in use. After **3 minutes without a button press**, the display begins advancing automatically, with each page shown for at most **10 seconds**. Pressing the button again immediately advances to the next page and pauses automatic rotation until another 3 minutes of inactivity.
+
+Long text is displayed in blocks that change every 5 seconds and repeat. In automatic mode a long METAR or TAF may not fit in the 10-second page window; press the button to reach that page and leave it selected to read the remaining blocks before rotation resumes. Reports are limited to 700 characters.
 
 ## Choose a display sketch
 
@@ -39,17 +43,18 @@ Both example displays have the same 128 × 64 resolution: the larger one makes p
 | ESP32 | LAFVIN ESP32 development board from the basic starter kit |
 | Current display | The kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED |
 | USB cable | A USB **data** cable that fits the ESP32 board; it supplies power and carries data to and from the PC |
-| Jumper wires | Four wires to connect the OLED's power, ground, SDA and SCL pins to the ESP32 |
+| Pushbutton | One normally open momentary pushbutton switch; the LAFVIN kit button works |
+| Jumper wires | Four wires for the OLED, plus two for the pushbutton; a breadboard can share the ground connection |
 | Breadboard | Optional; useful for making temporary connections with the starter kit |
 | Future display | Optional 2.42-inch, 128 × 64 SSD1309 I2C OLED module, with 3.3 V-compatible power and logic, and its own reset circuit |
 
-The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply, buttons or extra sensors for this project. PC temperatures come from the PC's own available sensors.
+The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply or extra sensors for this project. PC temperatures come from the PC's own available sensors.
 
 ## Hardware assembly and wiring
 
 The following wiring matches the LAFVIN starter-kit ESP32 and its four-pin I2C OLED. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone.
 
-![Pinout diagram connecting an ESP32 to a four-pin I2C OLED](docs/lafvin-oled-wiring.svg)
+![Pinout diagram connecting an ESP32 to a four-pin I2C OLED and a pushbutton](docs/lafvin-oled-wiring.svg)
 
 | OLED pin | ESP32 connection | Purpose |
 | --- | --- | --- |
@@ -67,15 +72,18 @@ GPIO 21 ----------------------- SDA
 GPIO 22 ----------------------- SCL
 
 Windows PC -- USB data cable -- ESP32 USB port
+ESP32 GPIO 27 -------- pushbutton -------- ESP32 GND
 ```
 
 1. With USB disconnected, place the ESP32 on the breadboard if desired, ensuring its pins do not short together. The display can also connect directly with suitable jumper wires.
 2. Connect `GND` to `GND` and the display's `VCC`/`VIN` to the ESP32's `3V3` pin.
 3. Connect the display's `SDA` to GPIO 21 and `SCL` to GPIO 22.
-4. Recheck each connection against the printed labels, including the power and ground wires. Connect the USB data cable between the ESP32 and the Windows PC.
-5. Continue with the Arduino installation and upload below. Once the sketch is running, the display should say `Waiting for PC...` until the Windows companion starts and sends data.
+4. Connect one terminal of the normally open pushbutton to `GPIO 27` and the other to ESP32 `GND`. The button and display may share ground using a breadboard ground rail or another ESP32 GND pin. The sketch enables the ESP32's internal pull-up, so no external resistor or connection to 3V3 is needed for the button.
+5. Many four-leg tactile switches have two legs already connected on each side. Connect across the two sides that only make contact when pressed; check the switch datasheet or use a multimeter in continuity mode if unsure. Place it across the breadboard's center gap when its pin spacing permits.
+6. Recheck each connection against the printed labels, including the power and ground wires. Connect the USB data cable between the ESP32 and the Windows PC.
+7. Continue with the Arduino installation and upload below. Once the sketch is running, the display should say `Waiting for PC...` until the Windows companion starts and sends data.
 
-The sketches default to I2C address `0x3C`, SDA GPIO 21 and SCL GPIO 22. If your board or display differs, adjust `OLED_ADDRESS`, `SDA_PIN` or `SCL_PIN` near the top of the selected sketch. GPIO numbers and display pin order are not universal. Use 3.3 V-compatible I2C logic and avoid pull-ups to 5 V on ESP32 pins.
+The sketches default to I2C address `0x3C`, SDA GPIO 21, SCL GPIO 22 and button GPIO 27. If your board or display differs, adjust `OLED_ADDRESS`, `SDA_PIN`, `SCL_PIN` or `BUTTON_PIN` near the top of the selected sketch. GPIO numbers and display pin order are not universal. Use 3.3 V-compatible I2C logic and avoid pull-ups to 5 V on ESP32 pins.
 
 ### Future 2.42-inch display
 
@@ -115,6 +123,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 - Weather comes from [Open-Meteo's current weather API](https://open-meteo.com/en/docs), refreshed every 10 minutes. METAR and TAF come from the [Aviation Weather Center Data API](https://aviationweather.gov/data/api/), refreshed every 10 and 30 minutes respectively. These are the latest reports returned by the service, not necessarily reports issued today; some stations have no TAF. This dashboard is not a flight briefing source.
 - Spotify, the app, and temperatures update every few seconds. If a data source cannot be reached, its page shows unavailable; check the console for details.
 - If the display is blank, check power, I2C pins, address, controller and resolution. If it says `Waiting for PC...`, check the COM port, USB data cable, PC companion, and that no other program has the serial port open.
+- If the button does nothing or continuously triggers, check that it connects GPIO 27 to GND **only when pressed**. Check its four-leg orientation and breadboard rows, and confirm the selected sketch's `BUTTON_PIN` matches the wiring.
 - The PC must stay on and the companion must be running. The ESP32 reconnects when data resumes; no Wi-Fi credentials are stored on it.
 
 ## Project files and community
