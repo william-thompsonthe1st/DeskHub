@@ -1,3 +1,5 @@
+// Install ArduinoJson 6.x, Adafruit SSD1306, Adafruit GFX Library, and
+// Adafruit BusIO using Arduino Library Manager. See README for setup.
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>

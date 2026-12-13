@@ -1,3 +1,5 @@
+// Install ArduinoJson 6.x and U8g2 using Arduino Library Manager.
+// See README for setup and the required ESP32 board package.
 #include <Wire.h>
 #include <U8g2lib.h>
 #include <ArduinoJson.h>

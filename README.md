@@ -91,9 +91,29 @@ For a four-pin SSD1309 **I2C** module that accepts 3.3 V power and logic and has
 
 ## 1. Flash the ESP32
 
-1. Install [Arduino IDE](https://www.arduino.cc/en/software/) and the [ESP32 board support package](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html).
-2. In Arduino Library Manager install **ArduinoJson 6.x**. For the current display also install **Adafruit SSD1306** and **Adafruit GFX Library**. For the future SSD1309 display install **U8g2** instead.
-3. Open the sketch for your display from the table above, select the correct ESP32 board and COM port, and upload. Close Arduino Serial Monitor afterward so the PC companion can use the port. The larger-screen sketch assumes an I2C module with its own reset circuit; use the actual module's wiring and setup instructions if it has additional pins.
+### Arduino board package and libraries
+
+Install [Arduino IDE](https://www.arduino.cc/en/software/), then install the **esp32 by Espressif Systems** board package in Boards Manager using [Espressif's instructions](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html). The ESP32 package supplies `Wire.h`; you do not need to install Wire separately.
+
+In Arduino IDE, open **Sketch → Include Library → Manage Libraries...** and install these libraries for the screen you are using:
+
+| Library Manager name | Current 0.96-inch SSD1306 | Future 2.42-inch SSD1309 | Purpose |
+| --- | --- | --- | --- |
+| **ArduinoJson**, by Benoit Blanchon | Required | Required | Reads data from the Windows companion. Select **version 6.21.6** (a 6.x release) in the version dropdown. |
+| **Adafruit SSD1306**, by Adafruit | Required | Not needed | Drives the current OLED. |
+| **Adafruit GFX Library**, by Adafruit | Required | Not needed | Graphics support for Adafruit SSD1306. |
+| **Adafruit BusIO**, by Adafruit | Required dependency | Not needed | Dependency of Adafruit GFX. |
+| **U8g2**, by oliver | Not needed | Required | Drives the future SSD1309 OLED. |
+
+When prompted to install dependencies, choose **Install all**. You can also search for Adafruit GFX Library and Adafruit BusIO separately if the IDE does not install them automatically. DeskHub uses the ArduinoJson 6 API; select a 6.x version rather than relying on the latest major version. The Arduino libraries are installed separately through Library Manager, not bundled in this repository.
+
+`PageController.h` is part of DeskHub, not an external library. Keep it in the same sketch folder as its `.ino` file when copying or downloading the project. The `requirements.txt` file contains separate **Python** packages for the Windows companion; it does not install Arduino libraries.
+
+### Compile and upload
+
+1. Open the sketch for your display from the table above. Select the ESP32 board matching your LAFVIN kit under **Tools → Board**, and its COM port under **Tools → Port**.
+2. Select **Sketch → Verify/Compile**. If a header is missing, check the library name and installation in Library Manager; if `PageController.h` is missing, restore it to the sketch folder.
+3. Select **Sketch → Upload**. Close Arduino Serial Monitor afterward so the PC companion can use the port. The larger-screen sketch assumes an I2C module with its own reset circuit; use the actual module's wiring and setup instructions if it has additional pins.
 
 ## 2. Configure the PC companion
 
