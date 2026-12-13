@@ -50,18 +50,41 @@ void drawReport(const String &report, unsigned long elapsed) {
     ++lineCount;
     if (pos < report.length() && report[pos] == '\n') ++pos;
   }
-  int first = PageController::firstVisibleLine(lineCount, elapsed);
+  uint32_t rowMs = data["scroll_row_ms"] | 2000UL;
+  int first = PageController::firstVisibleLine(lineCount, elapsed, rowMs);
   for (int row = 0; row < VISIBLE_LINES && first + row < lineCount; ++row) {
     int i = first + row;
     printLine(16 + row * 8, report.substring(starts[i], starts[i] + lengths[i]));
   }
 }
 
-String marquee(const String &value, unsigned long elapsed) {
-  if (value.length() <= 21) return value;
+String marquee(const String &value, unsigned long elapsed, unsigned int columns = 21) {
+  if (value.length() <= columns) return value;
   String loop = value + "   " + value;
   unsigned int offset = (elapsed / 350UL) % (value.length() + 3);
-  return loop.substring(offset, offset + 21);
+  return loop.substring(offset, offset + columns);
+}
+
+int hexNibble(char ch) {
+  if (ch >= '0' && ch <= '9') return ch - '0';
+  if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+  if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+  return -1;
+}
+
+bool drawAppIcon(const String &encoded) {
+  if (encoded.length() != 64) return false;
+  uint8_t bitmap[32];
+  for (int i = 0; i < 32; ++i) {
+    int hi = hexNibble(encoded[2 * i]);
+    int lo = hexNibble(encoded[2 * i + 1]);
+    if (hi < 0 || lo < 0) return false;
+    bitmap[i] = (hi << 4) | lo;
+  }
+  for (int y = 0; y < 16; ++y)
+    for (int x = 0; x < 16; ++x)
+      if (bitmap[y * 2 + x / 8] & (0x80 >> (x % 8))) screen.drawPixel(x, y);
+  return true;
 }
 
 String formatTime(unsigned long seconds) {
@@ -122,6 +145,7 @@ void loop() {
   unsigned long now = millis();
   if (lastFrameTime != 0) visibleTime[lastPage] += now - lastFrameTime;
   lastFrameTime = now;
+  pages.setDurations(data["carousel_idle_ms"] | 20000UL, data["carousel_page_ms"] | 15000UL);
   pages.update(now, digitalRead(BUTTON_PIN) == LOW);
   const unsigned int page = pages.currentPage();
   lastPage = page;
@@ -145,7 +169,13 @@ void loop() {
       if (data["music_title"].isNull()) printLine(16, "Restart PC companion");
       else drawMusic(pageElapsed);
     } else if (page == 2) {
-      drawReport(String(data["app"] | "--"), pageElapsed);
+      String app = data["app"] | "--";
+      if (drawAppIcon(String(data["app_icon"] | ""))) {
+        screen.setCursor(22, 23);
+        screen.print(marquee(app, pageElapsed, 17));
+      } else {
+        drawReport(app, pageElapsed);
+      }
     } else {
       String report = data[page == 3 ? "metar" : "taf"] | "--";
       if (report != lastReport[page - 3]) {

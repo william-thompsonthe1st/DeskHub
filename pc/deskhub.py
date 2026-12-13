@@ -15,6 +15,7 @@ import zlib
 
 import psutil
 import serial
+from app_icons import icon_bitmap
 
 USER_AGENT = "DeskHub/1.0 (personal desktop dashboard)"
 
@@ -95,7 +96,7 @@ def temperatures(config):
 
 def foreground():
     if sys.platform != "win32":
-        return "Windows required"
+        return "Windows required", ""
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.GetForegroundWindow.restype = wintypes.HWND
     hwnd = user32.GetForegroundWindow()
@@ -103,9 +104,15 @@ def foreground():
     user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
     user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     try:
-        return psutil.Process(pid.value).name().removesuffix(".exe")
+        process = psutil.Process(pid.value)
+        name = process.name().removesuffix(".exe")
+        try:
+            icon = icon_bitmap(process.exe())
+        except (psutil.Error, OSError, TypeError, ValueError, AttributeError):
+            icon = ""
+        return name, icon
     except (psutil.Error, ValueError):
-        return "No active app"
+        return "No active app", ""
 
 
 def spotify_window_titles():
@@ -210,7 +217,16 @@ def encode_frame(payload):
     return f"@{checksum:08X} ".encode("ascii") + body + b"\n"
 
 
-def main():
+def timing_ms(config, key, default, maximum):
+    value = config.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return int(default * 1000)
+    if not 1 <= value <= maximum:
+        return int(default * 1000)
+    return int(value * 1000)
+
+
+def main(should_stop=lambda: False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--preview", action="store_true", help="print data instead of opening a serial port")
@@ -237,13 +253,17 @@ def main():
     for key, interval, fn, fallback in jobs:
         threading.Thread(target=poll, args=(key, interval, fn, fallback), daemon=True).start()
     connection = None
-    while True:
+    while not should_stop():
         with lock:
             payload = dict(shared)
         sampled_at = payload.pop("_music_sampled_at", None)
         if sampled_at is not None and payload["music_state"] == "playing" and payload["music_duration"] > 0:
             payload["music_position"] = min(payload["music_duration"], payload["music_position"] + int(time.monotonic() - sampled_at))
-        payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(safe(foreground, "App unavailable")))
+        app, app_icon = safe(foreground, ("App unavailable", ""))
+        payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(app), app_icon=app_icon,
+                       carousel_idle_ms=timing_ms(config, "carousel_idle_seconds", 20, 600),
+                       carousel_page_ms=timing_ms(config, "carousel_page_seconds", 15, 600),
+                       scroll_row_ms=timing_ms(config, "report_scroll_seconds_per_line", 2, 60))
         line = encode_frame(payload)
         if args.preview:
             print(line[10:].decode("ascii"), end="", flush=True)
@@ -252,6 +272,7 @@ def main():
                 if connection is None:
                     connection = serial.Serial(config["serial_port"], 115200, timeout=1, write_timeout=2)
                     time.sleep(2)  # Many ESP32 boards reset when the port opens.
+                    print(f"Connected to {config['serial_port']}.", flush=True)
                 connection.write(line)
             except (serial.SerialException, OSError) as error:
                 print(f"Serial connection: {error}; retrying", file=sys.stderr, flush=True)
@@ -259,6 +280,8 @@ def main():
                     connection.close()
                 connection = None
         time.sleep(1)
+    if connection is not None:
+        connection.close()
 
 
 if __name__ == "__main__":

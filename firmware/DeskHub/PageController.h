@@ -11,8 +11,14 @@ class PageController {
 
   void begin(uint32_t now, bool pressed) {
     rawPressed = stablePressed = pressed;
+    automatic = false;
     changedAt = lastInteraction = pageStarted = now;
     page = 0;
+  }
+
+  void setDurations(uint32_t idleMs, uint32_t pageMs) {
+    idleDuration = (idleMs >= 1000 && idleMs <= 600000) ? idleMs : IDLE_MS;
+    pageDuration = (pageMs >= 1000 && pageMs <= 600000) ? pageMs : ROTATE_MS;
   }
 
   void update(uint32_t now, bool pressed) {
@@ -24,20 +30,24 @@ class PageController {
       stablePressed = rawPressed;
       if (stablePressed) {
         lastInteraction = now;
+        automatic = false;
         advance(now);
         return;
       }
     }
-    if (now - lastInteraction >= IDLE_MS && now - pageStarted >= ROTATE_MS) {
+    if (!automatic && now - lastInteraction >= idleDuration) {
+      automatic = true;
+      advance(now);
+    } else if (automatic && now - pageStarted >= pageDuration) {
       advance(now);
     }
   }
 
-  static uint16_t firstVisibleLine(uint16_t lineCount, uint32_t elapsed) {
+  static uint16_t firstVisibleLine(uint16_t lineCount, uint32_t elapsed, uint32_t rowMs = 2000) {
     const uint16_t visible = 6;
     if (lineCount <= visible) return 0;
-    const uint32_t rowMs = 2000;
-    const uint32_t holdMs = 2000;
+    if (rowMs < 1000 || rowMs > 60000) rowMs = 2000;
+    const uint32_t holdMs = rowMs;
     const uint16_t last = lineCount - visible;
     const uint32_t travel = last * rowMs;
     const uint32_t phase = elapsed % (holdMs + travel + holdMs);
@@ -55,9 +65,12 @@ class PageController {
     pageStarted = now;
   }
 
+  bool automatic = false;
   bool rawPressed = false;
   bool stablePressed = false;
   uint8_t page = 0;
+  uint32_t idleDuration = IDLE_MS;
+  uint32_t pageDuration = ROTATE_MS;
   uint32_t changedAt = 0;
   uint32_t lastInteraction = 0;
   uint32_t pageStarted = 0;

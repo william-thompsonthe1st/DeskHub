@@ -47,15 +47,15 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 | --- | --- | --- |
 | DeskHub | PC date and time, current weather, optional CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds when enabled |
 | Spotify | Song, artist, album, playback state and progress when exposed by the Spotify desktop media session | Metadata every 3 seconds; progress advances between updates while playing |
-| Active app | Process associated with the foreground Windows window | Every second |
+| Active app | Process associated with the foreground Windows window and its monochrome app icon when available | Every second |
 | METAR | Latest report available for the configured airport | Every 10 minutes |
 | TAF | Latest forecast available for the configured airport | Every 30 minutes |
 
 The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to `KLGA` (LaGuardia). PC temperatures are in Celsius; weather defaults to Fahrenheit. Change these settings in your local configuration file.
 
-After **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for **15 seconds**. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until another 20 seconds of inactivity; holding it does not repeatedly advance.
+By default, after **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for **15 seconds**. Both timings can be changed in `config.json`. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until the configured inactivity period passes; holding it does not repeatedly advance.
 
-Long date, weather, METAR, TAF, and app text scrolls vertically when needed, advancing one line every **two seconds** with a pause at each end. METAR and TAF scrolling resumes where it left off when the carousel returns to that report, so a long TAF can take multiple visits to finish before it returns to the top. Reports are limited to 700 characters. Long Spotify titles, artists and albums scroll horizontally.
+Long date, weather, METAR, TAF, and app text scrolls vertically when needed, advancing one line every **two seconds by default** with a pause at each end. METAR and TAF scrolling resumes where it left off when the carousel returns to that report, so a long TAF can take multiple visits to finish before it returns to the top. Reports are limited to 700 characters. Long Spotify titles, artists and albums scroll horizontally.
 
 The Spotify page shows a progress bar and elapsed/total time if Windows provides timeline data; unavailable times appear as `--:--`. A `>` symbol indicates playing and `||` indicates paused. These are status indicators, not playback controls. Album and timing details depend on what the media session exposes.
 
@@ -168,6 +168,12 @@ If upload stops at `Connecting...` or reports `No serial data received`, close t
 
 If the launcher reports that Python is missing, install it from python.org and try again. If the COM port is busy, close Arduino Serial Monitor and other DeskHub instances. For upload, stop the companion first; start it again after upload finishes.
 
+### Run in the background without a command window
+
+After completing the one-time setup above, stop the command-window version and double-click **Start DeskHub (Background).vbs**. DeskHub continues running without a Command Prompt or PowerShell window. To stop that background instance, double-click **Stop DeskHub (Background).vbs** and allow a few seconds. Do not run the background and command-window versions at the same time; both would try to use the same COM port.
+
+Background messages and errors are written to `deskhub.log` in the project folder; it is ignored by Git. If background startup reports missing packages, run **Start DeskHub.cmd** once to complete setup. This starts a program on the PC; closing an Arduino window does not stop the background instance.
+
 ### Manual PowerShell setup (optional)
 
 Open PowerShell and change to the DeskHub project folder (the folder containing `requirements.txt`). For example, replace the path below with the location where you saved the project:
@@ -192,6 +198,16 @@ The version should be Python 3.11 or later. If `python` is not recognized, enabl
 
 The example config is set to Woodhaven, Queens, ZIP 11421 (approximate coordinates 40.69134, -73.85851), and airport `KLGA`. Set `serial_port` to the COM port shown in Arduino IDE or Device Manager; `COM3` is only an example. `temperature_unit` is `fahrenheit` or `celsius` for local weather; PC sensor temperatures are always Celsius. The local `config.json` is ignored by Git so it can contain your own settings.
 
+To change the carousel, open **Configure DeskHub.cmd** and add or edit these entries inside the existing `config.json` object, keeping the other settings and separating entries with commas:
+
+```json
+"carousel_idle_seconds": 20,
+"carousel_page_seconds": 15,
+"report_scroll_seconds_per_line": 2
+```
+
+The first setting controls the inactivity delay, the second controls how long each page stays visible, and the third controls the vertical report-scroll speed. Idle and page values can be 1–600 seconds; scroll speed can be 1–60 seconds per line. Decimal seconds are supported. Missing or invalid values use the defaults shown above. Save the file and restart the PC companion for changes to take effect; the current firmware receives the timing settings over USB.
+
 Temperature monitoring is **optional and disabled by default**. Unless `enable_temperatures` is explicitly set to `true` in `config.json`, the display shows `Temps disabled` and DeskHub does not try to contact LibreHardwareMonitor. You do not need that application for the other pages.
 
 To enable CPU/GPU temperatures later, install and run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), enable **Options → Remote Web Server → Run**, and add `"enable_temperatures": true` to `config.json`. The `hardware_monitor_url` should be `http://127.0.0.1:8085/data.json`, or your actual server address. Restart the PC companion after changing the config. Some sensors require running LibreHardwareMonitor as administrator. Actual sensors vary by hardware; unavailable temperatures show `--`. Keep the monitor's server local or otherwise restricted to trusted clients.
@@ -202,7 +218,7 @@ To start the companion manually in PowerShell instead of using the double-click 
 .\.venv\Scripts\python pc\deskhub.py
 ```
 
-It keeps running in that window. To inspect the data without a board attached, run `.\.venv\Scripts\python pc\deskhub.py --preview`. Press Ctrl+C to stop. Spotify desktop must expose its media session to Windows; this uses Windows media metadata and does not require Spotify API credentials. When Windows labels Spotify's session as Chromium, DeskHub matches the track title to a Spotify window to identify it; a missing window title may prevent a match. The app name represents the foreground window's process, which may be a launcher or browser rather than a specific game or website. No listening history is uploaded by this project.
+It keeps running in that window. To inspect the data without a board attached, run `.\.venv\Scripts\python pc\deskhub.py --preview`. Press Ctrl+C to stop. Spotify desktop must expose its media session to Windows; this uses Windows media metadata and does not require Spotify API credentials. When Windows labels Spotify's session as Chromium, DeskHub matches the track title to a Spotify window to identify it; a missing window title may prevent a match. The app name and icon come from the foreground window's process, which may be a launcher or browser rather than a specific game or website. Icons are converted to 16 × 16 monochrome pixels; if Windows does not provide one, the name still appears. No listening history is uploaded by this project.
 
 ## Data sources
 
@@ -214,7 +230,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 | Symptom | What to check |
 | --- | --- |
 | PowerShell cannot find `requirements.txt` or `.venv\Scripts\python` | Change to the DeskHub folder containing this README and run the [PC setup commands](#2-configure-the-pc-companion) there. If `py -3` finds no Python but `python --version` works, use `python -m venv .venv`. |
-| `Serial connection: ... Access is denied` | Close Arduino Serial Monitor and other serial programs, including duplicate companion instances. Confirm the COM port in Arduino IDE or Device Manager matches `serial_port` in `config.json`. Stop the companion before uploading and restart it after upload completes. |
+| `Serial connection: ... Access is denied` | Close Arduino Serial Monitor and other serial programs, including duplicate companion instances. Use **Stop DeskHub (Background).vbs** if a background instance is running. Confirm the COM port in Arduino IDE or Device Manager matches `serial_port` in `config.json`. Stop the companion before uploading and restart it after upload completes. |
 | Upload fails with `No serial data received` | See the [BOOT and EN upload steps](#compile-and-upload). Check the selected board and port and use a USB data cable. |
 | Upload connects but fails with `Invalid head of packet` | With USB unplugged, remove the ESP32 from the breadboard and disconnect external wires. Reconnect directly to the PC with a different short USB data cable if available; retry at 115200 baud. See [Espressif's troubleshooting guide](https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html). |
 | ESP32 heats rapidly or the power LED goes out | Unplug USB immediately and let the board cool. Disconnect the breadboard and external wiring, inspect for shorts, and do not keep powering it if the bare board heats up or smells damaged. |
@@ -238,6 +254,7 @@ The scanner temporarily replaces DeskHub **on the ESP32**, but the DeskHub sourc
 - [`firmware/DeskHub/`](firmware/DeskHub/) and [`firmware/DeskHub_Large/`](firmware/DeskHub_Large/): Arduino C++ sketches.
 - [`diagnostics/I2CScanner/`](diagnostics/I2CScanner/): temporary I2C scanner to check whether the ESP32 detects a display. Uploading it temporarily replaces the firmware on the board; re-upload the DeskHub sketch afterward.
 - [`Start DeskHub.cmd`](Start%20DeskHub.cmd) and [`Configure DeskHub.cmd`](Configure%20DeskHub.cmd): double-click Windows launchers.
+- [`Start DeskHub (Background).vbs`](Start%20DeskHub%20%28Background%29.vbs) and [`Stop DeskHub (Background).vbs`](Stop%20DeskHub%20%28Background%29.vbs): start and stop the background companion without a command window.
 - [`pc/deskhub.py`](pc/deskhub.py): Windows companion; [`config.example.json`](config.example.json): example settings.
 - [Changelog](CHANGELOG.md), [contributing guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), and [security policy](SECURITY.md).
 - Licensed under the [MIT License](LICENSE). Third-party libraries and services have their own licenses and terms.

@@ -6,6 +6,9 @@ Notable changes to this project will be documented here.
 
 ### Added
 
+- Background Windows start/stop launchers that do not need an open command window.
+- Configurable carousel idle time, page duration and report scrolling speed.
+- Monochrome active-application icons when the Windows Shell can provide them.
 - Double-click Windows launchers to configure and start the companion without PowerShell.
 - Optional temperature monitoring, disabled by default so LibreHardwareMonitor is not required.
 - Detailed Arduino board-package and library installation instructions for both display sketches.
