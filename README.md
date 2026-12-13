@@ -87,13 +87,13 @@ Both example displays have the same 128 × 64 resolution: the larger one makes p
 
 The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply or extra sensors for this project. Optional PC temperatures come from the PC's own available sensors.
 
-## Hardware assembly and wiring
+## Recommended hardware assembly and wiring
 
 The following wiring matches the LAFVIN starter-kit ESP32 and its four-pin I2C OLED. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone. If the ESP32 gets hot quickly or its power LED goes out, unplug USB immediately and let it cool; do not keep powering it until the wiring or hardware has been checked.
 
 ![User-provided reference image showing an ESP32, OLED, button and breadboard](docs/deskhub-wiring-reference.png)
 
-The image above is the project owner's layout reference, **not a verified wiring diagram**. The blue lines appear to join several ESP32 pins, and the two button wires appear to enter the same connected breadboard row. Either could cause an unintended short. For the default setup, leave the button and breadboard disconnected and use the connection table below.
+The recommended setup uses the OLED connections in the table below; the image above illustrates the component layout. The pushbutton is optional: when connected between D13 and GND, it cycles through the display pages. Breadboard rows and button pins can be internally connected, so incorrect placement or wiring can cause a short. The image's blue lines appear to join several ESP32 pins, and its button wires appear to share a connected row; follow the connection table and optional-button instructions below rather than copying those apparent connections.
 
 Connect the OLED's four exposed header pins **directly** to the ESP32 with separate jumper sockets. Do not insert all four OLED pins into the same connected breadboard strip: that would short them together. Match the printed pin labels on your actual hardware.
 
