@@ -87,9 +87,11 @@ The screen is monochrome: the software turns individual pixels on or off. The ac
 
 The following wiring matches the LAFVIN starter-kit ESP32 and its four-pin I2C OLED. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone.
 
-![Wiring diagram showing a four-pin OLED and pushbutton on a small breadboard connected to an ESP32](docs/lafvin-oled-wiring.svg)
+![User-provided reference image showing an ESP32, OLED, button and breadboard](docs/deskhub-wiring-reference.png)
 
-The diagram follows a physical, top-down layout: the OLED rests over the breadboard and its four exposed header pins connect **directly** to the ESP32 with jumper sockets. Do not insert all four OLED pins into the same connected breadboard strip: that would short them together. The button terminals and their jumpers use two different rows on the right half of the breadboard. The drawn component pin order is illustrative; match the printed labels on your actual OLED and ESP32.
+The image above is the project owner's layout reference. **Use the connection table and instructions below for the actual wiring:** the blue lines in the image appear to join several ESP32 pins, and the two button wires appear to enter the same connected breadboard row. Either could cause an unintended short. Keep the OLED signals separate and connect the button across two separate switched contacts.
+
+The OLED can rest over the breadboard with its four exposed header pins connected **directly** to the ESP32 with jumper sockets. Do not insert all four OLED pins into the same connected breadboard strip: that would short them together. Place the button's switched contacts on separate strips, and match the printed pin labels on your actual hardware.
 
 | OLED pin | ESP32 connection | Purpose |
 | --- | --- | --- |
@@ -114,7 +116,7 @@ ESP32 D13 / GPIO 13 --- pushbutton -------- ESP32 GND
 2. Connect a female jumper directly from the OLED `GND` header to ESP32 `GND`. Connect the OLED `VCC`/`VIN` header to ESP32 `3V3`.
 3. Connect the OLED `SDA` header to ESP32 `D21` (GPIO 21), and its `SCL` header to ESP32 `D22` (GPIO 22).
 4. From one switched side of the button, run a jumper to `D13` (GPIO 13); connect the other switched side to ESP32 `GND`. The button and display may use separate ESP32 ground pins or share ground using a connected breadboard rail. The sketch enables the ESP32's internal pull-up, so no external resistor or connection to 3V3 is needed for the button.
-5. Many four-leg tactile switches have two legs already connected on each side. Connect across the two sides that only make contact when pressed; check the switch datasheet or use a multimeter in continuity mode if unsure. If the switch is oriented differently from the drawing, place it so the breadboard's connected strips do not short its two switched sides together.
+5. Many four-leg tactile switches have two legs already connected on each side. Connect across the two sides that only make contact when pressed; check the switch datasheet or use a multimeter in continuity mode if unsure. Place the switch so the breadboard's connected strips do not short its two switched sides together.
 6. Recheck each connection against the printed labels, including the power and ground wires. Connect the USB data cable between the ESP32 and the Windows PC.
 7. Continue with the Arduino installation and upload below. Once the sketch is running, the display should say `Waiting for PC...` until the Windows companion starts and sends data.
 
