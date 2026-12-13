@@ -2,7 +2,7 @@
 
 An initial, USB-connected dashboard for a Windows PC and an ESP32. It rotates between a clock/weather/PC temperature page, Spotify, the foreground application, the latest METAR, and the latest TAF. The PC collects the information; the ESP32 draws it in monochrome pixels. Reports are shown in successive blocks; long reports are limited to 700 characters.
 
-One pushbutton changes display pages. It does not control PC applications. An OLED is a self-lit display rather than an LCD.
+The pages rotate automatically; a pushbutton is optional and is not needed to use DeskHub. If connected, it changes display pages but does not control PC applications. An OLED is a self-lit display rather than an LCD.
 
 ## Prerequisites
 
@@ -12,7 +12,7 @@ Gather the parts and install the software below before starting. The [wiring ins
 
 - Windows 10 version 1809 or later, or Windows 11 PC, with a USB port and internet access for weather and aviation data.
 - LAFVIN ESP32 development board and the kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED.
-- One normally open momentary pushbutton, six jumper wires, and an optional breadboard for shared ground and temporary wiring.
+- Four suitable jumper wires for the OLED. A breadboard and a normally open momentary pushbutton are optional; the button requires two additional wires.
 - A USB **data** cable compatible with the ESP32 board, for power, uploads, and PC communication.
 - Optional future upgrade: a compatible 2.42-inch 128 × 64 SSD1309 I2C OLED with 3.3 V-compatible power and logic. Use its separate sketch and check its reset and interface requirements before wiring.
 
@@ -53,7 +53,7 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 
 The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to `KLGA` (LaGuardia). PC temperatures are in Celsius; weather defaults to Fahrenheit. Change these settings in your local configuration file.
 
-Press the button once to advance to the next page; holding it does not repeatedly advance. The selected page stays on screen while the button is in use. After **20 seconds without a button press**, the display begins advancing automatically, with each page shown for at most **10 seconds**. Pressing the button again immediately advances to the next page and pauses automatic rotation until another 20 seconds of inactivity. The carousel works without the button connected.
+After **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for at most **10 seconds**. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until another 20 seconds of inactivity; holding it does not repeatedly advance.
 
 Long text is displayed in blocks that change every 5 seconds and repeat. In automatic mode a long METAR or TAF may not fit in the 10-second page window; manually selected pages stay visible until automatic rotation resumes, so long reports may still require several visits. Reports are limited to 700 characters.
 
@@ -76,22 +76,22 @@ Both example displays have the same 128 × 64 resolution: the larger one makes p
 | ESP32 | LAFVIN ESP32 development board from the basic starter kit |
 | Current display | The kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED |
 | USB cable | A USB **data** cable that fits the ESP32 board; it supplies power and carries data to and from the PC |
-| Pushbutton | One normally open momentary pushbutton switch; the LAFVIN kit button works |
-| Jumper wires | Four wires for the OLED, plus two for the pushbutton; a breadboard can share the ground connection |
-| Breadboard | Optional; useful for making temporary connections with the starter kit |
+| Pushbutton | Optional normally open momentary pushbutton switch |
+| Jumper wires | Four wires for the OLED; two more only if using a button |
+| Breadboard | Optional; not needed for the direct OLED connections |
 | Future display | Optional 2.42-inch, 128 × 64 SSD1309 I2C OLED module, with 3.3 V-compatible power and logic, and its own reset circuit |
 
 The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply or extra sensors for this project. Optional PC temperatures come from the PC's own available sensors.
 
 ## Hardware assembly and wiring
 
-The following wiring matches the LAFVIN starter-kit ESP32 and its four-pin I2C OLED. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone.
+The following wiring matches the LAFVIN starter-kit ESP32 and its four-pin I2C OLED. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone. If the ESP32 gets hot quickly or its power LED goes out, unplug USB immediately and let it cool; do not keep powering it until the wiring or hardware has been checked.
 
 ![User-provided reference image showing an ESP32, OLED, button and breadboard](docs/deskhub-wiring-reference.png)
 
-The image above is the project owner's layout reference. **Use the connection table and instructions below for the actual wiring:** the blue lines in the image appear to join several ESP32 pins, and the two button wires appear to enter the same connected breadboard row. Either could cause an unintended short. Keep the OLED signals separate and connect the button across two separate switched contacts.
+The image above is the project owner's layout reference, **not a verified wiring diagram**. The blue lines appear to join several ESP32 pins, and the two button wires appear to enter the same connected breadboard row. Either could cause an unintended short. For the default setup, leave the button and breadboard disconnected and use the connection table below.
 
-The OLED can rest over the breadboard with its four exposed header pins connected **directly** to the ESP32 with jumper sockets. Do not insert all four OLED pins into the same connected breadboard strip: that would short them together. Place the button's switched contacts on separate strips, and match the printed pin labels on your actual hardware.
+Connect the OLED's four exposed header pins **directly** to the ESP32 with separate jumper sockets. Do not insert all four OLED pins into the same connected breadboard strip: that would short them together. Match the printed pin labels on your actual hardware.
 
 | OLED pin | ESP32 connection | Purpose |
 | --- | --- | --- |
@@ -109,16 +109,17 @@ GPIO 21 ----------------------- SDA
 GPIO 22 ----------------------- SCL
 
 Windows PC -- USB data cable -- ESP32 USB port
-ESP32 D13 / GPIO 13 --- pushbutton -------- ESP32 GND
 ```
 
-1. With USB disconnected, position the OLED over the small breadboard with its four header pins exposed, and place the button with its two switched sides in separate breadboard rows. Keep the ESP32 beside the breadboard.
+1. With USB disconnected, keep the ESP32 and OLED off the breadboard and identify the OLED's printed pin labels.
 2. Connect a female jumper directly from the OLED `GND` header to ESP32 `GND`. Connect the OLED `VCC`/`VIN` header to ESP32 `3V3`.
 3. Connect the OLED `SDA` header to ESP32 `D21` (GPIO 21), and its `SCL` header to ESP32 `D22` (GPIO 22).
-4. From one switched side of the button, run a jumper to `D13` (GPIO 13); connect the other switched side to ESP32 `GND`. The button and display may use separate ESP32 ground pins or share ground using a connected breadboard rail. The sketch enables the ESP32's internal pull-up, so no external resistor or connection to 3V3 is needed for the button.
-5. Many four-leg tactile switches have two legs already connected on each side. Connect across the two sides that only make contact when pressed; check the switch datasheet or use a multimeter in continuity mode if unsure. Place the switch so the breadboard's connected strips do not short its two switched sides together.
-6. Recheck each connection against the printed labels, including the power and ground wires. Connect the USB data cable between the ESP32 and the Windows PC.
-7. Continue with the Arduino installation and upload below. Once the sketch is running, the display should say `Waiting for PC...` until the Windows companion starts and sends data.
+4. Recheck each connection against the printed labels, including the power and ground wires, and ensure no exposed contacts touch. Connect the USB data cable between the ESP32 and the Windows PC.
+5. Continue with the Arduino installation and upload below. Once the sketch is running, the display should say `Waiting for PC...` until the Windows companion starts and sends data.
+
+### Optional button
+
+The current firmware supports a normally open momentary button between D13 (GPIO 13) and GND using the ESP32's internal pull-up. It is entirely optional. Before adding one, disconnect USB, identify the two contacts that connect **only while pressed**, and make sure the breadboard does not short unrelated pins. Four-leg tactile switches commonly have two permanently connected legs on each side; check the switch datasheet or use a multimeter if unsure. If the board gets hot or the LED goes out when connected to a breadboard, leave it disconnected until the short has been identified.
 
 The sketches default to I2C address `0x3C`, SDA GPIO 21, SCL GPIO 22 and button D13 (GPIO 13). If your board or display differs, adjust `OLED_ADDRESS`, `SDA_PIN`, `SCL_PIN` or `BUTTON_PIN` near the top of the selected sketch. GPIO numbers and display pin order are not universal. Use 3.3 V-compatible I2C logic and avoid pull-ups to 5 V on ESP32 pins.
 
@@ -214,6 +215,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 | `Serial connection: ... Access is denied` | Close Arduino Serial Monitor and other serial programs, including duplicate companion instances. Confirm the COM port in Arduino IDE or Device Manager matches `serial_port` in `config.json`. Stop the companion before uploading and restart it after upload completes. |
 | Upload fails with `No serial data received` | See the [BOOT and EN upload steps](#compile-and-upload). Check the selected board and port and use a USB data cable. |
 | Upload connects but fails with `Invalid head of packet` | With USB unplugged, remove the ESP32 from the breadboard and disconnect external wires. Reconnect directly to the PC with a different short USB data cable if available; retry at 115200 baud. See [Espressif's troubleshooting guide](https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html). |
+| ESP32 heats rapidly or the power LED goes out | Unplug USB immediately and let the board cool. Disconnect the breadboard and external wiring, inspect for shorts, and do not keep powering it if the bare board heats up or smells damaged. |
 | ESP32 repeatedly resets with `Detected size(4096k) smaller than ... (16384k)` | The selected flash size is larger than the physical chip. For a board reporting 4096k, select **Tools → Flash Size → 4MB (32Mb)** and re-upload the sketch. A core-dump error following this message can be a consequence of the failed startup. |
 | Display is blank or says `Waiting for PC...` | Check display power, I2C pins, address, controller and resolution. For `Waiting for PC...`, check the companion, COM port and USB data cable. |
 | Button does nothing or repeatedly triggers | Check that D13 connects to GND **only when pressed**. Check the four-leg switch orientation and breadboard rows. |
