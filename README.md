@@ -152,6 +152,8 @@ When prompted to install dependencies, choose **Install all**. You can also sear
 2. Select **Sketch → Verify/Compile**. If a header is missing, check the library name and installation in Library Manager; if `PageController.h` is missing, restore it to the sketch folder.
 3. Select **Sketch → Upload**. Close Arduino Serial Monitor afterward so the PC companion can use the port. The larger-screen sketch assumes an I2C module with its own reset circuit; use the actual module's wiring and setup instructions if it has additional pins.
 
+If upload stops at `Connecting...` or reports `No serial data received`, close the PC companion and Arduino Serial Monitor, confirm the ESP32 board and COM port in **Tools**, then try again while holding the ESP32 board's **BOOT** button. Release BOOT when Arduino starts writing. If that does not work, hold BOOT, briefly press and release **EN** (reset), then continue holding BOOT until writing starts. The LAFVIN manual identifies **DOIT ESP32 DEVKIT V1** for the kit board; confirm that it matches your actual board. Try a USB data cable, a different USB port and an upload speed of 115200 if needed. Disconnect external wiring with USB unplugged and retry the bare board if the failure persists. See [Espressif's troubleshooting guide](https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html).
+
 ## 2. Configure the PC companion
 
 Install [Python 3.11 or later](https://www.python.org/downloads/) for Windows. Open PowerShell and change to the DeskHub project folder (the folder containing `requirements.txt`). For example, replace the path below with the location where you saved the project:
@@ -190,6 +192,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 - Spotify, the app, and temperatures update every few seconds. If a data source cannot be reached, its page shows unavailable; check the console for details.
 - If the display is blank, check power, I2C pins, address, controller and resolution. If it says `Waiting for PC...`, check the COM port, USB data cable, PC companion, and that no other program has the serial port open.
 - If PowerShell cannot find `requirements.txt` or `.venv\Scripts\python`, change to the folder containing this README and run the PC setup commands there. If `py -3` reports no installed Python but `python --version` works, use `python -m venv .venv`. If package installation fails, check the full error and your PC's internet access.
+- If the companion reports access denied for the COM port, close Arduino Serial Monitor and any other serial terminal or duplicate companion instance. Only one program can use the port at a time. Stop the companion before uploading a sketch, then start it again after upload completes.
 - If the button does nothing or continuously triggers, check that it connects D13 (GPIO 13) to GND **only when pressed**. Check its four-leg orientation and breadboard rows, and confirm the selected sketch's `BUTTON_PIN` matches the wiring.
 - The PC must stay on and the companion must be running. The ESP32 reconnects when data resumes; no Wi-Fi credentials are stored on it.
 
