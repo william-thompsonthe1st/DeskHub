@@ -1,6 +1,6 @@
 # DeskHub: ESP32 monochrome PC dashboard
 
-An initial, USB-connected dashboard for a Windows PC and an ESP32. It rotates between a clock/weather/PC temperature page, Spotify, the foreground application, the latest METAR, and the latest TAF. The PC collects the information; the ESP32 draws it in monochrome pixels. Reports are shown in successive blocks; long reports are limited to 700 characters.
+An initial, USB-connected dashboard for a Windows PC and an ESP32. It rotates between a clock/weather/PC temperature page, Spotify, the foreground application, the latest METAR, and the latest TAF. The PC collects the information; the ESP32 draws it in monochrome pixels. Long reports are limited to 700 characters.
 
 The pages rotate automatically; a pushbutton is optional and is not needed to use DeskHub. If connected, it changes display pages but does not control PC applications. An OLED is a self-lit display rather than an LCD.
 
@@ -46,16 +46,18 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 | Display page | Information | Refresh |
 | --- | --- | --- |
 | DeskHub | PC date and time, current weather, optional CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds when enabled |
-| Spotify | Song and artist exposed by the Spotify desktop media session | Every 3 seconds |
+| Spotify | Song, artist, album, playback state and progress when exposed by the Spotify desktop media session | Metadata every 3 seconds; progress advances between updates while playing |
 | Active app | Process associated with the foreground Windows window | Every second |
 | METAR | Latest report available for the configured airport | Every 10 minutes |
 | TAF | Latest forecast available for the configured airport | Every 30 minutes |
 
 The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to `KLGA` (LaGuardia). PC temperatures are in Celsius; weather defaults to Fahrenheit. Change these settings in your local configuration file.
 
-After **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for at most **10 seconds**. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until another 20 seconds of inactivity; holding it does not repeatedly advance.
+After **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for **20 seconds**. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until another 20 seconds of inactivity; holding it does not repeatedly advance.
 
-Long text is displayed in blocks that change every 5 seconds and repeat. In automatic mode a long METAR or TAF may not fit in the 10-second page window; manually selected pages stay visible until automatic rotation resumes, so long reports may still require several visits. Reports are limited to 700 characters.
+Long date, weather, METAR, TAF, and app text scrolls vertically when needed. Each top-to-bottom pass takes **10 seconds** and then resets, so it repeats twice during a 20-second carousel page. The scrolling speed depends on the report length; very long reports move faster to fit the ten-second pass. Reports are limited to 700 characters. Long Spotify titles, artists and albums scroll horizontally.
+
+The Spotify page shows a progress bar and elapsed/total time if Windows provides timeline data; unavailable times appear as `--:--`. A `>` symbol indicates playing and `||` indicates paused. These are status indicators, not playback controls. Album and timing details depend on what the media session exposes.
 
 ## Choose a display sketch
 

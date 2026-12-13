@@ -157,9 +157,38 @@ async def spotify():
                     session, props = candidate, candidate_props
                     break
     if session is None or props is None:
-        return "Spotify not playing"
-    status = str(session.get_playback_info().playback_status).split(".")[-1]
-    return f"{props.title} - {props.artist}" + (" [paused]" if status == "PAUSED" or status == "5" else "")
+        return empty_music("Spotify not playing")
+
+    status = int(session.get_playback_info().playback_status)
+    state = "playing" if status == 4 else "paused" if status == 5 else "stopped"
+    position = duration = 0
+    try:
+        timeline = session.get_timeline_properties()
+        start = timeline.start_time.total_seconds()
+        duration = max(0, int(timeline.end_time.total_seconds() - start))
+        position = max(0, timeline.position.total_seconds() - start)
+        if state == "playing":
+            updated = timeline.last_updated_time
+            if updated.tzinfo is None:
+                updated = updated.replace(tzinfo=dt.timezone.utc)
+            position += max(0, (dt.datetime.now(dt.timezone.utc) - updated).total_seconds())
+        position = min(int(position), duration) if duration else 0
+    except (AttributeError, TypeError, ValueError, OverflowError, OSError):
+        # Some sessions don't provide timeline data; retain their metadata.
+        pass
+    return {
+        "music_title": clean(props.title or "Unknown title", 160),
+        "music_artist": clean(props.artist or "Unknown artist", 160),
+        "music_album": clean(props.album_title or "Album unavailable", 160),
+        "music_state": state,
+        "music_position": position,
+        "music_duration": duration,
+    }
+
+
+def empty_music(message):
+    return {"music_title": message, "music_artist": "", "music_album": "",
+            "music_state": "unknown", "music_position": 0, "music_duration": 0}
 
 
 def safe(fn, fallback):
@@ -181,25 +210,32 @@ def main():
     args = parser.parse_args()
     with open(args.config, encoding="utf-8") as file:
         config = json.load(file)
-    shared = {"weather": "Loading...", "metar": "Loading...", "taf": "Loading...", "temps": "Loading...", "music": "Loading..."}
+    shared = {"weather": "Loading...", "metar": "Loading...", "taf": "Loading...", "temps": "Loading...", **empty_music("Loading...")}
     lock = threading.Lock()
     def poll(key, interval, fn, fallback):
         while True:
             value = safe(fn, fallback)
             with lock:
-                shared[key] = clean(value)
+                if key == "music":
+                    shared.update(value)
+                    shared["_music_sampled_at"] = time.monotonic()
+                else:
+                    shared[key] = clean(value)
             time.sleep(interval)
     jobs = [("weather", 600, lambda: weather(config), "Weather unavailable"),
             ("metar", 600, lambda: aviation(config, "metar"), "METAR unavailable"),
             ("taf", 1800, lambda: aviation(config, "taf"), "TAF unavailable"),
             ("temps", 3, lambda: temperatures(config), "Temps unavailable"),
-            ("music", 3, lambda: asyncio.run(spotify()), "Spotify unavailable")]
+            ("music", 3, lambda: asyncio.run(spotify()), empty_music("Spotify unavailable"))]
     for key, interval, fn, fallback in jobs:
         threading.Thread(target=poll, args=(key, interval, fn, fallback), daemon=True).start()
     connection = None
     while True:
         with lock:
             payload = dict(shared)
+        sampled_at = payload.pop("_music_sampled_at", None)
+        if sampled_at is not None and payload["music_state"] == "playing" and payload["music_duration"] > 0:
+            payload["music_position"] = min(payload["music_duration"], payload["music_position"] + int(time.monotonic() - sampled_at))
         payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(safe(foreground, "App unavailable")))
         line = json.dumps(payload, ensure_ascii=True, separators=(",", ":")) + "\n"
         if args.preview:
