@@ -41,7 +41,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" -c "import serial, psutil; from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager" >nul 2>&1
+".venv\Scripts\python.exe" -c "import serial, psutil, PIL; from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager" >nul 2>&1
 if errorlevel 1 (
     echo Installing DeskHub's Python packages. This requires internet access...
     ".venv\Scripts\python.exe" -m pip install -r "requirements.txt"

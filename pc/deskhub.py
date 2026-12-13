@@ -4,6 +4,7 @@ import asyncio
 import ctypes
 from ctypes import wintypes
 import datetime as dt
+import io
 import json
 import re
 import sys
@@ -18,6 +19,9 @@ import serial
 from app_icons import icon_bitmap
 
 USER_AGENT = "DeskHub/1.0 (personal desktop dashboard)"
+_cover_key = None
+_cover_bitmap = ""
+_cover_retry_after = 0.0
 
 
 def request_json(url):
@@ -167,6 +171,7 @@ async def spotify():
     if session is None or props is None:
         return empty_music("Spotify not playing")
 
+    cover = await album_cover(props)
     status = int(session.get_playback_info().playback_status)
     state = "playing" if status == 4 else "paused" if status == 5 else "stopped"
     position = duration = 0
@@ -188,14 +193,57 @@ async def spotify():
         "music_title": clean(props.title or "Unknown title", 160),
         "music_artist": clean(props.artist or "Unknown artist", 160),
         "music_album": clean(props.album_title or "Album unavailable", 160),
+        "music_cover": cover,
         "music_state": state,
         "music_position": position,
         "music_duration": duration,
     }
 
 
+async def album_cover(props):
+    """Return cached 16x16 monochrome artwork from the Windows media session."""
+    global _cover_key, _cover_bitmap, _cover_retry_after
+    key = (props.title, props.artist, props.album_title)
+    if key == _cover_key and (_cover_bitmap or time.monotonic() < _cover_retry_after):
+        return _cover_bitmap
+    _cover_key, _cover_bitmap, _cover_retry_after = key, "", time.monotonic() + 30
+    thumbnail = getattr(props, "thumbnail", None)
+    if thumbnail is None:
+        return ""
+    stream = reader = None
+    try:
+        from PIL import Image, ImageOps
+        from winrt.windows.storage.streams import DataReader
+        stream = await asyncio.wait_for(thumbnail.open_read_async(), timeout=5)
+        size = int(stream.size)
+        if size <= 0 or size > 4 * 1024 * 1024:
+            return ""
+        reader = DataReader(stream)
+        loaded = int(await asyncio.wait_for(reader.load_async(size), timeout=5))
+        if loaded != size:
+            return ""
+        raw = bytearray(loaded)
+        reader.read_bytes(raw)
+        with Image.open(io.BytesIO(raw)) as source:
+            if source.width * source.height > 16_000_000:
+                return ""
+            art = ImageOps.fit(source.convert("RGB"), (16, 16), method=Image.Resampling.LANCZOS)
+            _cover_bitmap = art.convert("1", dither=Image.Dither.FLOYDSTEINBERG).tobytes().hex()
+        return _cover_bitmap
+    except Exception:
+        # Artwork is optional: never hide song or playback information.
+        return ""
+    finally:
+        for resource in (reader, stream):
+            if resource is not None:
+                try:
+                    resource.close()
+                except Exception:
+                    pass
+
+
 def empty_music(message):
-    return {"music_title": message, "music_artist": "", "music_album": "",
+    return {"music_title": message, "music_artist": "", "music_album": "", "music_cover": "",
             "music_state": "unknown", "music_position": 0, "music_duration": 0}
 
 

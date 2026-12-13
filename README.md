@@ -35,7 +35,7 @@ Install these through Arduino IDE's **Library Manager**, as detailed in [Arduino
 | Adafruit BusIO | Required dependency | — |
 | U8g2 | — | Required |
 
-The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` and `SerialFrame.h` in the same folder as the sketch; they are part of DeskHub, not libraries to install. The PC companion uses the separate Python packages `pyserial`, `psutil`, and `winrt-Windows.Media.Control`, listed in [requirements.txt](requirements.txt).
+The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` and `SerialFrame.h` in the same folder as the sketch; they are part of DeskHub, not libraries to install. The PC companion uses the separate Python packages `pyserial`, `psutil`, `Pillow`, and `winrt-Windows.Media.Control`, listed in [requirements.txt](requirements.txt).
 
 ## How it works
 
@@ -46,7 +46,7 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 | Display page | Information | Refresh |
 | --- | --- | --- |
 | DeskHub | PC date and time, current weather, optional CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds when enabled |
-| Spotify | Song, artist, album, playback state and progress when exposed by the Spotify desktop media session | Metadata every 3 seconds; progress advances between updates while playing |
+| Spotify | Song, artist, album, monochrome cover, playback state and progress when exposed by the Spotify desktop media session | Metadata every 3 seconds; progress advances between updates while playing |
 | Active app | Process associated with the foreground Windows window and its monochrome app icon when available | Every second |
 | METAR | Latest report available for the configured airport | Every 10 minutes |
 | TAF | Latest forecast available for the configured airport | Every 30 minutes |
@@ -57,7 +57,7 @@ By default, after **20 seconds of inactivity**, the display begins advancing aut
 
 Long date, weather, METAR, TAF, and app text scrolls vertically when needed, advancing one line every **two seconds by default** with a pause at each end. METAR and TAF scrolling resumes where it left off when the carousel returns to that report, so a long TAF can take multiple visits to finish before it returns to the top. Reports are limited to 700 characters. Long Spotify titles, artists and albums scroll horizontally.
 
-The Spotify page shows a progress bar and elapsed/total time if Windows provides timeline data; unavailable times appear as `--:--`. A `>` symbol indicates playing and `||` indicates paused. These are status indicators, not playback controls. Album and timing details depend on what the media session exposes.
+The Spotify page shows a 16 × 16 black-and-white album cover when Windows exposes artwork, plus a progress bar and elapsed/total time when timeline data is available. Unavailable times appear as `--:--`. A `>` symbol indicates playing and `||` indicates paused. These are status indicators, not playback controls. Album art, album and timing details depend on what the media session exposes; text remains visible if the artwork is unavailable.
 
 ## Choose a display sketch
 
@@ -173,6 +173,8 @@ If the launcher reports that Python is missing, install it from python.org and t
 After completing the one-time setup above, stop the command-window version and double-click **Start DeskHub (Background).vbs**. DeskHub continues running without a Command Prompt or PowerShell window. To stop that background instance, double-click **Stop DeskHub (Background).vbs** and allow a few seconds. Do not run the background and command-window versions at the same time; both would try to use the same COM port.
 
 Background messages and errors are written to `deskhub.log` in the project folder; it is ignored by Git. If background startup reports missing packages, run **Start DeskHub.cmd** once to complete setup. This starts a program on the PC; closing an Arduino window does not stop the background instance.
+
+After updating from an older version, run **Start DeskHub.cmd** once so it can install the Pillow image library needed for album covers. Then stop it and resume using the background launcher if desired. If Pillow or artwork is unavailable, the other Spotify information continues to work.
 
 ### Manual PowerShell setup (optional)
 

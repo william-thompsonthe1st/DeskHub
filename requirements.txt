@@ -1,3 +1,4 @@
 pyserial>=3.5,<4
 psutil>=6,<8
+Pillow>=12.2,<14
 winrt-Windows.Media.Control[all]>=3.2.1; sys_platform == 'win32'

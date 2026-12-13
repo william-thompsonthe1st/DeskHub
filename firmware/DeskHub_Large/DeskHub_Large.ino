@@ -72,7 +72,7 @@ int hexNibble(char ch) {
   return -1;
 }
 
-bool drawAppIcon(const String &encoded) {
+bool drawBitmap16(const String &encoded, int left, int top) {
   if (encoded.length() != 64) return false;
   uint8_t bitmap[32];
   for (int i = 0; i < 32; ++i) {
@@ -94,8 +94,16 @@ String formatTime(unsigned long seconds) {
 }
 
 void drawMusic(unsigned long elapsed) {
-  printLine(16, marquee(String(data["music_title"] | "Spotify unavailable"), elapsed));
-  printLine(26, marquee(String(data["music_artist"] | ""), elapsed));
+  bool hasCover = drawBitmap16(String(data["music_cover"] | ""), 0, 16);
+  if (hasCover) {
+    screen.setCursor(22, 23);
+    screen.print(marquee(String(data["music_title"] | "Spotify unavailable"), elapsed, 17));
+    screen.setCursor(22, 33);
+    screen.print(marquee(String(data["music_artist"] | ""), elapsed, 17));
+  } else {
+    printLine(16, marquee(String(data["music_title"] | "Spotify unavailable"), elapsed));
+    printLine(26, marquee(String(data["music_artist"] | ""), elapsed));
+  }
   printLine(36, marquee(String(data["music_album"] | ""), elapsed));
   unsigned long position = data["music_position"] | 0UL;
   unsigned long duration = data["music_duration"] | 0UL;
@@ -170,7 +178,7 @@ void loop() {
       else drawMusic(pageElapsed);
     } else if (page == 2) {
       String app = data["app"] | "--";
-      if (drawAppIcon(String(data["app_icon"] | ""))) {
+      if (drawBitmap16(String(data["app_icon"] | ""), 0, 16)) {
         screen.setCursor(22, 23);
         screen.print(marquee(app, pageElapsed, 17));
       } else {
