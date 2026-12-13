@@ -26,7 +26,7 @@ unsigned long visibleTime[5] = {0};
 unsigned long lastFrameTime = 0;
 unsigned int lastPage = 0;
 String lastReport[2];
-const char *titles[] = {"DESKHUB", "SPOTIFY", "ACTIVE APP", "METAR", "TAF"};
+const char *titles[] = {"DESKHUB", "SPOTIFY", "ACTIVE APPS", "METAR", "TAF"};
 
 void printLine(int y, const String &value) {
   screen.setCursor(0, y);
@@ -182,12 +182,24 @@ void loop() {
       if (data["music_title"].isNull()) printLine(16, "Restart PC companion");
       else drawMusic(pageElapsed);
     } else if (page == 2) {
-      String app = data["app"] | "--";
-      if (drawBitmap16(String(data["app_icon"] | ""), 0, 16)) {
-        screen.setCursor(22, 16);
-        screen.print(marquee(app, pageElapsed, 17));
+      JsonArrayConst recent = data["recent_apps"].as<JsonArrayConst>();
+      if (!recent.isNull() && recent.size() > 0) {
+        for (unsigned int i = 0; i < recent.size() && i < 3; ++i) {
+          int top = 16 + i * 16;
+          drawBitmap16(String(recent[i]["icon"] | ""), 0, top);
+          screen.setCursor(20, top + 4);
+          screen.print(i == 0 ? ">" : " ");
+          screen.setCursor(28, top + 4);
+          screen.print(marquee(String(recent[i]["name"] | "--"), pageElapsed, 16));
+        }
       } else {
-        drawReport(app, pageElapsed);
+        String app = data["app"] | "--";
+        if (drawBitmap16(String(data["app_icon"] | ""), 0, 16)) {
+          screen.setCursor(22, 16);
+          screen.print(marquee(app, pageElapsed, 17));
+        } else {
+          drawReport(app, pageElapsed);
+        }
       }
     } else {
       String report = data[page == 3 ? "metar" : "taf"] | "--";

@@ -119,6 +119,22 @@ def foreground():
         return "No active app", ""
 
 
+class RecentApps:
+    """Keep a short, in-memory history of sampled foreground processes."""
+    def __init__(self, limit=3):
+        self.limit = limit
+        self.items = []
+
+    def update(self, name, icon):
+        if name in ("No active app", "App unavailable", "Windows required") or not name:
+            return []
+        name = clean(name, 80)
+        self.items = [item for item in self.items if item["name"].casefold() != name.casefold()]
+        self.items.insert(0, {"name": name, "icon": icon})
+        del self.items[self.limit:]
+        return list(self.items)
+
+
 def spotify_window_titles():
     """Read Spotify window titles to identify sessions with generic app IDs."""
     if sys.platform != "win32":
@@ -301,6 +317,7 @@ def main(should_stop=lambda: False):
     for key, interval, fn, fallback in jobs:
         threading.Thread(target=poll, args=(key, interval, fn, fallback), daemon=True).start()
     connection = None
+    recent_apps = RecentApps()
     while not should_stop():
         with lock:
             payload = dict(shared)
@@ -308,7 +325,8 @@ def main(should_stop=lambda: False):
         if sampled_at is not None and payload["music_state"] == "playing" and payload["music_duration"] > 0:
             payload["music_position"] = min(payload["music_duration"], payload["music_position"] + int(time.monotonic() - sampled_at))
         app, app_icon = safe(foreground, ("App unavailable", ""))
-        payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(app), app_icon=app_icon,
+        payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(app, 80), app_icon=app_icon,
+                       recent_apps=recent_apps.update(app, app_icon),
                        carousel_idle_ms=timing_ms(config, "carousel_idle_seconds", 20, 600),
                        carousel_page_ms=timing_ms(config, "carousel_page_seconds", 15, 600),
                        scroll_row_ms=timing_ms(config, "report_scroll_seconds_per_line", 2, 60))

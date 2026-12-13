@@ -49,7 +49,7 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 | --- | --- | --- |
 | DeskHub | PC date and time, current weather, optional CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds when enabled |
 | Spotify | Song, artist, album, monochrome cover, playback state and progress when exposed by the Spotify desktop media session | Metadata every 3 seconds; progress advances between updates while playing |
-| Active app | Process associated with the foreground Windows window and its monochrome app icon when available | Every second |
+| Active apps | Current foreground app and up to two recently used apps, with monochrome icons when available | Every second |
 | METAR | Latest report available for the configured airport | Every 10 minutes |
 | TAF | Latest forecast available for the configured airport | Every 30 minutes |
 
@@ -57,7 +57,9 @@ The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to
 
 By default, after **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for **15 seconds**. Both timings can be changed in `config.json`. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until the configured inactivity period passes; holding it does not repeatedly advance.
 
-Long date, weather, METAR, TAF, and app text scrolls vertically when needed, advancing one line every **two seconds by default** with a pause at each end. METAR and TAF scrolling resumes where it left off when the carousel returns to that report, so a long TAF can take multiple visits to finish before it returns to the top. Reports are limited to 700 characters. Long Spotify titles, artists and albums scroll horizontally.
+Long date, weather, METAR, and TAF text scrolls vertically when needed, advancing one line every **two seconds by default** with a pause at each end. METAR and TAF scrolling resumes where it left off when the carousel returns to that report, so a long TAF can take multiple visits to finish before it returns to the top. Reports are limited to 700 characters. Long app names and Spotify titles, artists and albums scroll horizontally.
+
+The Active Apps page marks the current foreground app with `>` and shows up to two previously active apps underneath. The companion samples the foreground window once a second, so brief switches can be missed. The list builds while the companion is running, combines windows from the same process name, and resets when the companion restarts; it does not list every running application.
 
 The Spotify page shows a 16 × 16 black-and-white album cover when Windows exposes artwork, plus a progress bar and elapsed/total time when timeline data is available. Unavailable times appear as `--:--`. A `>` symbol indicates playing and `||` indicates paused. These are status indicators, not playback controls. Album art, album and timing details depend on what the media session exposes; text remains visible if the artwork is unavailable.
 
