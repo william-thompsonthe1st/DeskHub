@@ -6,6 +6,7 @@ Notable changes to this project will be documented here.
 
 ### Added
 
+- Double-click Windows launchers to configure and start the companion without PowerShell.
 - Optional temperature monitoring, disabled by default so LibreHardwareMonitor is not required.
 - Detailed Arduino board-package and library installation instructions for both display sketches.
 - A debounced D13 (GPIO 13) pushbutton to cycle display pages, with automatic 10-second rotation after three minutes of inactivity.

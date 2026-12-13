@@ -19,7 +19,7 @@ Gather the parts and install the software below before starting. The [wiring ins
 ### Software to install
 
 - [Arduino IDE](https://www.arduino.cc/en/software/) and the [ESP32 board package by Espressif Systems](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html), for compiling and uploading the firmware.
-- [Python 3.11 or later for Windows](https://www.python.org/downloads/), for the PC companion. Install its Python packages with `pip install -r requirements.txt` as shown in the PC setup section.
+- [Python 3.11 or later for Windows](https://www.python.org/downloads/), for the PC companion. The double-click launcher installs the Python packages on first use.
 - **Optional, disabled by default:** [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) provides CPU/GPU temperatures if you choose to enable them. DeskHub works without it.
 - Spotify desktop, for Spotify song information. The app must expose its media session to Windows.
 
@@ -156,7 +156,18 @@ If upload stops at `Connecting...` or reports `No serial data received`, close t
 
 ## 2. Configure the PC companion
 
-Install [Python 3.11 or later](https://www.python.org/downloads/) for Windows. Open PowerShell and change to the DeskHub project folder (the folder containing `requirements.txt`). For example, replace the path below with the location where you saved the project:
+### Double-click setup (no PowerShell required)
+
+1. Install [Python 3.11 or later](https://www.python.org/downloads/) for Windows. Make sure the installer makes `python` or the Python launcher `py` available from the command line.
+2. In File Explorer, open the DeskHub project folder and double-click **Configure DeskHub.cmd**. If Windows hides file extensions, it may appear as **Configure DeskHub**. This opens `config.json` in Notepad, creating it from the example if necessary. Set `serial_port` to the ESP32's COM port, then save and close Notepad.
+3. Close Arduino Serial Monitor, then double-click **Start DeskHub.cmd** (or **Start DeskHub**). On first use it creates a local `.venv` and installs the packages in `requirements.txt`; this needs internet access. Later starts reuse that environment.
+4. Leave the command window open while using DeskHub. Press Ctrl+C there to stop it. The launcher uses a Windows command window; PowerShell is not required.
+
+If the launcher reports that Python is missing, install it from python.org and try again. If the COM port is busy, close Arduino Serial Monitor and other DeskHub instances. For upload, stop the companion first; start it again after upload finishes.
+
+### Manual PowerShell setup (optional)
+
+Open PowerShell and change to the DeskHub project folder (the folder containing `requirements.txt`). For example, replace the path below with the location where you saved the project:
 
 ```powershell
 Set-Location 'C:\path\to\DeskHub'
@@ -174,13 +185,15 @@ notepad config.json
 
 The version should be Python 3.11 or later. If `python` is not recognized, enable the Python launcher or add Python to PATH when installing it; alternatively, if `py -3 --version` works, use `py -3 -m venv .venv` to create the environment. The remaining commands stay the same. These commands invoke the virtual environment's Python directly, so you do not need to activate it or change PowerShell's execution policy. The conditional copy preserves an existing `config.json`.
 
+### Settings and optional temperatures
+
 The example config is set to Woodhaven, Queens, ZIP 11421 (approximate coordinates 40.69134, -73.85851), and airport `KLGA`. Set `serial_port` to the COM port shown in Arduino IDE or Device Manager; `COM3` is only an example. `temperature_unit` is `fahrenheit` or `celsius` for local weather; PC sensor temperatures are always Celsius. The local `config.json` is ignored by Git so it can contain your own settings.
 
 Temperature monitoring is **optional and disabled by default**. Unless `enable_temperatures` is explicitly set to `true` in `config.json`, the display shows `Temps disabled` and DeskHub does not try to contact LibreHardwareMonitor. You do not need that application for the other pages.
 
 To enable CPU/GPU temperatures later, install and run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), enable **Options → Remote Web Server → Run**, and add `"enable_temperatures": true` to `config.json`. The `hardware_monitor_url` should be `http://127.0.0.1:8085/data.json`, or your actual server address. Restart the PC companion after changing the config. Some sensors require running LibreHardwareMonitor as administrator. Actual sensors vary by hardware; unavailable temperatures show `--`. Keep the monitor's server local or otherwise restricted to trusted clients.
 
-Start the companion:
+To start the companion manually in PowerShell instead of using the double-click launcher:
 
 ```powershell
 .\.venv\Scripts\python pc\deskhub.py
@@ -210,6 +223,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 ## Project files and community
 
 - [`firmware/DeskHub/`](firmware/DeskHub/) and [`firmware/DeskHub_Large/`](firmware/DeskHub_Large/): Arduino C++ sketches.
+- [`Start DeskHub.cmd`](Start%20DeskHub.cmd) and [`Configure DeskHub.cmd`](Configure%20DeskHub.cmd): double-click Windows launchers.
 - [`pc/deskhub.py`](pc/deskhub.py): Windows companion; [`config.example.json`](config.example.json): example settings.
 - [Changelog](CHANGELOG.md), [contributing guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), and [security policy](SECURITY.md).
 - Licensed under the [MIT License](LICENSE). Third-party libraries and services have their own licenses and terms.
