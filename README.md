@@ -8,7 +8,7 @@ The pages rotate automatically; a pushbutton is optional and is not needed to us
 
 ## Prerequisites
 
-Gather the parts and install the software below before starting. The [wiring instructions](#hardware-assembly-and-wiring), [Arduino setup](#1-flash-the-esp32), and [PC setup](#2-configure-the-pc-companion) follow later in this README.
+Gather the parts and install the software below before starting. The [wiring instructions](#recommended-hardware-assembly-and-wiring), [Arduino setup](#1-flash-the-esp32), and [PC setup](#2-configure-the-pc-companion) follow later in this README.
 
 ### Materials
 
