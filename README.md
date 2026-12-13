@@ -148,7 +148,7 @@ When prompted to install dependencies, choose **Install all**. You can also sear
 
 ### Compile and upload
 
-1. Open the sketch for your display from the table above. Select the ESP32 board matching your LAFVIN kit under **Tools → Board**, and its COM port under **Tools → Port**.
+1. Open the sketch for your display from the table above. Select the ESP32 board matching your LAFVIN kit under **Tools → Board**, and its COM port under **Tools → Port**. For the LAFVIN ESP32 tested with this project, set **Tools → Flash Size → 4MB (32Mb)**; choose the actual flash size if using a different board.
 2. Select **Sketch → Verify/Compile**. If a header is missing, check the library name and installation in Library Manager; if `PageController.h` is missing, restore it to the sketch folder.
 3. Select **Sketch → Upload**. Close Arduino Serial Monitor afterward so the PC companion can use the port. The larger-screen sketch assumes an I2C module with its own reset circuit; use the actual module's wiring and setup instructions if it has additional pins.
 
@@ -214,15 +214,23 @@ It keeps running in that window. To inspect the data without a board attached, r
 | `Serial connection: ... Access is denied` | Close Arduino Serial Monitor and other serial programs, including duplicate companion instances. Confirm the COM port in Arduino IDE or Device Manager matches `serial_port` in `config.json`. Stop the companion before uploading and restart it after upload completes. |
 | Upload fails with `No serial data received` | See the [BOOT and EN upload steps](#compile-and-upload). Check the selected board and port and use a USB data cable. |
 | Upload connects but fails with `Invalid head of packet` | With USB unplugged, remove the ESP32 from the breadboard and disconnect external wires. Reconnect directly to the PC with a different short USB data cable if available; retry at 115200 baud. See [Espressif's troubleshooting guide](https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html). |
+| ESP32 repeatedly resets with `Detected size(4096k) smaller than ... (16384k)` | The selected flash size is larger than the physical chip. For a board reporting 4096k, select **Tools → Flash Size → 4MB (32Mb)** and re-upload the sketch. A core-dump error following this message can be a consequence of the failed startup. |
 | Display is blank or says `Waiting for PC...` | Check display power, I2C pins, address, controller and resolution. For `Waiting for PC...`, check the companion, COM port and USB data cable. |
 | Button does nothing or repeatedly triggers | Check that D13 connects to GND **only when pressed**. Check the four-leg switch orientation and breadboard rows. |
 | Display says `Temps disabled` | This is expected by default. Temperature monitoring is optional; no LibreHardwareMonitor installation is needed for the other features. See [PC setup](#2-configure-the-pc-companion) to enable it later. |
 | `Temps unavailable` or connection refused | If you want temperatures, run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), enable **Options → Remote Web Server → Run**, and confirm the configured address and port match. To stop using it, set `enable_temperatures` to `false` or remove the setting, then restart the PC companion. No ESP32 re-upload is needed. |
 | Spotify, weather, METAR or TAF is unavailable | Check the console for details. Spotify must expose a Windows media session; weather and aviation reports require internet access. Some airports do not issue TAFs. |
 
+### Check whether the ESP32 detects the OLED
+
+If the display stays blank, stop the PC companion and open [`diagnostics/I2CScanner/I2CScanner.ino`](diagnostics/I2CScanner/I2CScanner.ino) in Arduino IDE. Upload it using the board's correct flash-size setting, then open Serial Monitor at **115200 baud**. It scans D21/SDA and D22/SCL every five seconds. An address of `0x3C` matches DeskHub's default; for `0x3D`, change `OLED_ADDRESS` to `0x3D` in the display sketch. If no devices appear, disconnect USB before checking the labeled power, ground, SDA and SCL wires.
+
+The scanner temporarily replaces DeskHub **on the ESP32**, but the DeskHub source files remain on your PC. Close Serial Monitor and re-upload the appropriate DeskHub sketch afterward; then start the PC companion again.
+
 ## Project files and community
 
 - [`firmware/DeskHub/`](firmware/DeskHub/) and [`firmware/DeskHub_Large/`](firmware/DeskHub_Large/): Arduino C++ sketches.
+- [`diagnostics/I2CScanner/`](diagnostics/I2CScanner/): temporary I2C scanner to check whether the ESP32 detects a display. Uploading it temporarily replaces the firmware on the board; re-upload the DeskHub sketch afterward.
 - [`Start DeskHub.cmd`](Start%20DeskHub.cmd) and [`Configure DeskHub.cmd`](Configure%20DeskHub.cmd): double-click Windows launchers.
 - [`pc/deskhub.py`](pc/deskhub.py): Windows companion; [`config.example.json`](config.example.json): example settings.
 - [Changelog](CHANGELOG.md), [contributing guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), and [security policy](SECURITY.md).
