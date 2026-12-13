@@ -107,14 +107,57 @@ def foreground():
         return "No active app"
 
 
+def spotify_window_titles():
+    """Read Spotify window titles to identify sessions with generic app IDs."""
+    if sys.platform != "win32":
+        return []
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
+    titles = []
+
+    @callback_type
+    def visit(hwnd, _):
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        try:
+            if psutil.Process(pid.value).name().casefold() == "spotify.exe":
+                length = user32.GetWindowTextLengthW(hwnd)
+                if length:
+                    text = ctypes.create_unicode_buffer(length + 1)
+                    user32.GetWindowTextW(hwnd, text, length + 1)
+                    if text.value:
+                        titles.append(text.value.casefold())
+        except (psutil.Error, ValueError):
+            pass
+        return True
+
+    user32.EnumWindows(visit, 0)
+    return titles
+
+
 async def spotify():
     from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
     manager = await Manager.request_async()
     sessions = manager.get_sessions()
-    session = next ( (s for s in sessions if "spotify" in s.source_app_user_model_id.lower()), None)
+    session = next((s for s in sessions if "spotify" in s.source_app_user_model_id.lower()), None)
+    props = await session.try_get_media_properties_async() if session is not None else None
     if session is None:
+        # Some Spotify desktop versions expose a generic Chromium session. Only
+        # use one when its track title matches an actual Spotify window title.
+        titles = spotify_window_titles()
+        if titles:
+            for candidate in sessions:
+                candidate_props = await candidate.try_get_media_properties_async()
+                title = candidate_props.title.strip().casefold()
+                if len(title) >= 3 and any(title in window for window in titles):
+                    session, props = candidate, candidate_props
+                    break
+    if session is None or props is None:
         return "Spotify not playing"
-    props = await session.try_get_media_properties_async()
     status = str(session.get_playback_info().playback_status).split(".")[-1]
     return f"{props.title} - {props.artist}" + (" [paused]" if status == "PAUSED" or status == "5" else "")
 

@@ -53,9 +53,9 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 
 The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to `KLGA` (LaGuardia). PC temperatures are in Celsius; weather defaults to Fahrenheit. Change these settings in your local configuration file.
 
-Press the button once to advance to the next page; holding it does not repeatedly advance. The selected page stays on screen while the button is in use. After **3 minutes without a button press**, the display begins advancing automatically, with each page shown for at most **10 seconds**. Pressing the button again immediately advances to the next page and pauses automatic rotation until another 3 minutes of inactivity.
+Press the button once to advance to the next page; holding it does not repeatedly advance. The selected page stays on screen while the button is in use. After **20 seconds without a button press**, the display begins advancing automatically, with each page shown for at most **10 seconds**. Pressing the button again immediately advances to the next page and pauses automatic rotation until another 20 seconds of inactivity. The carousel works without the button connected.
 
-Long text is displayed in blocks that change every 5 seconds and repeat. In automatic mode a long METAR or TAF may not fit in the 10-second page window; press the button to reach that page and leave it selected to read the remaining blocks before rotation resumes. Reports are limited to 700 characters.
+Long text is displayed in blocks that change every 5 seconds and repeat. In automatic mode a long METAR or TAF may not fit in the 10-second page window; manually selected pages stay visible until automatic rotation resumes, so long reports may still require several visits. Reports are limited to 700 characters.
 
 ## Choose a display sketch
 
@@ -199,7 +199,7 @@ To start the companion manually in PowerShell instead of using the double-click 
 .\.venv\Scripts\python pc\deskhub.py
 ```
 
-It keeps running in that window. To inspect the data without a board attached, run `.\.venv\Scripts\python pc\deskhub.py --preview`. Press Ctrl+C to stop. Spotify desktop must expose its media session to Windows; this uses Windows media metadata and does not require Spotify API credentials. The app name represents the foreground window's process, which may be a launcher or browser rather than a specific game or website. No listening history is uploaded by this project.
+It keeps running in that window. To inspect the data without a board attached, run `.\.venv\Scripts\python pc\deskhub.py --preview`. Press Ctrl+C to stop. Spotify desktop must expose its media session to Windows; this uses Windows media metadata and does not require Spotify API credentials. When Windows labels Spotify's session as Chromium, DeskHub matches the track title to a Spotify window to identify it; a missing window title may prevent a match. The app name represents the foreground window's process, which may be a launcher or browser rather than a specific game or website. No listening history is uploaded by this project.
 
 ## Data sources
 

@@ -5,7 +5,7 @@
 class PageController {
  public:
   static constexpr uint32_t DEBOUNCE_MS = 35;
-  static constexpr uint32_t IDLE_MS = 180000;
+  static constexpr uint32_t IDLE_MS = 20000;
   static constexpr uint32_t ROTATE_MS = 10000;
   static constexpr uint8_t PAGE_COUNT = 5;
 
