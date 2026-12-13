@@ -52,7 +52,12 @@ def aviation(config, kind):
 
 
 def temperatures(config):
-    data = request_json(config.get("hardware_monitor_url", "http://127.0.0.1:8085/data.json"))
+    if config.get("enable_temperatures") is not True:
+        return "Temps disabled"
+    url = config.get("hardware_monitor_url", "http://127.0.0.1:8085/data.json")
+    if not url or (isinstance(url, str) and not url.strip()):
+        return "Temps disabled"
+    data = request_json(url)
     candidates = {"cpu": [], "gpu": []}
     def walk(node, hardware="", category=""):
         hardware_id = str(node.get("HardwareId") or node.get("SensorId") or "").lower()

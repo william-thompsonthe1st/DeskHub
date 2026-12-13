@@ -6,6 +6,7 @@ Notable changes to this project will be documented here.
 
 ### Added
 
+- Optional temperature monitoring, disabled by default so LibreHardwareMonitor is not required.
 - Detailed Arduino board-package and library installation instructions for both display sketches.
 - A debounced D13 (GPIO 13) pushbutton to cycle display pages, with automatic 10-second rotation after three minutes of inactivity.
 - Arduino C++ firmware for the LAFVIN kit's 0.96-inch SSD1306 OLED and a future 2.42-inch SSD1309 I2C OLED.

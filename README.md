@@ -20,7 +20,7 @@ Gather the parts and install the software below before starting. The [wiring ins
 
 - [Arduino IDE](https://www.arduino.cc/en/software/) and the [ESP32 board package by Espressif Systems](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html), for compiling and uploading the firmware.
 - [Python 3.11 or later for Windows](https://www.python.org/downloads/), for the PC companion. Install its Python packages with `pip install -r requirements.txt` as shown in the PC setup section.
-- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), required for the optional CPU/GPU temperature readings; enable its remote web server as described below.
+- Optional: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), only if you want CPU/GPU temperature readings. DeskHub works without it.
 - Spotify desktop, for Spotify song information. The app must expose its media session to Windows.
 
 ### Arduino libraries
@@ -41,11 +41,11 @@ The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` 
 
 The two `.ino` sketches are **Arduino C++** and can be opened, compiled, and uploaded using the Arduino IDE. One sketch is for the LAFVIN starter-kit display and one is for a compatible larger display; upload only the one for the screen connected to your ESP32.
 
-The Windows companion is a separate **Python** program. It reads the Windows Spotify media session and foreground process, obtains temperatures from LibreHardwareMonitor, downloads weather and aviation reports, and sends compact JSON over the USB serial connection once a second. The ESP32 does not connect to Wi-Fi and does not run the Python program. The companion must run while the display is in use.
+The Windows companion is a separate **Python** program. It reads the Windows Spotify media session and foreground process, optionally obtains temperatures from LibreHardwareMonitor, downloads weather and aviation reports, and sends compact JSON over the USB serial connection once a second. The ESP32 does not connect to Wi-Fi and does not run the Python program. The companion must run while the display is in use.
 
 | Display page | Information | Refresh |
 | --- | --- | --- |
-| DeskHub | PC date and time, current weather, CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds |
+| DeskHub | PC date and time, current weather, optional CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds when enabled |
 | Spotify | Song and artist exposed by the Spotify desktop media session | Every 3 seconds |
 | Active app | Process associated with the foreground Windows window | Every second |
 | METAR | Latest report available for the configured airport | Every 10 minutes |
@@ -81,7 +81,7 @@ Both example displays have the same 128 × 64 resolution: the larger one makes p
 | Breadboard | Optional; useful for making temporary connections with the starter kit |
 | Future display | Optional 2.42-inch, 128 × 64 SSD1309 I2C OLED module, with 3.3 V-compatible power and logic, and its own reset circuit |
 
-The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply or extra sensors for this project. PC temperatures come from the PC's own available sensors.
+The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply or extra sensors for this project. Optional PC temperatures come from the PC's own available sensors.
 
 ## Hardware assembly and wiring
 
@@ -176,7 +176,9 @@ The version should be Python 3.11 or later. If `python` is not recognized, enabl
 
 The example config is set to Woodhaven, Queens, ZIP 11421 (approximate coordinates 40.69134, -73.85851), and airport `KLGA`. Set `serial_port` to the COM port shown in Arduino IDE or Device Manager; `COM3` is only an example. `temperature_unit` is `fahrenheit` or `celsius` for local weather; PC sensor temperatures are always Celsius. The local `config.json` is ignored by Git so it can contain your own settings.
 
-For CPU/GPU temperatures, install and run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), then enable **Options → Remote Web Server → Run**. Its default address is `http://127.0.0.1:8085/data.json`; update the config if yours differs. Some sensors require running LibreHardwareMonitor as administrator. Actual sensors vary by hardware; unavailable temperatures show `--`. Keep the monitor's server local or otherwise restricted to trusted clients.
+Temperature monitoring is **optional and disabled by default**. Unless `enable_temperatures` is explicitly set to `true` in `config.json`, the display shows `Temps disabled` and DeskHub does not try to contact LibreHardwareMonitor. You do not need that application for the other pages.
+
+To enable CPU/GPU temperatures later, install and run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), enable **Options → Remote Web Server → Run**, and add `"enable_temperatures": true` to `config.json`. The `hardware_monitor_url` should be `http://127.0.0.1:8085/data.json`, or your actual server address. Restart the PC companion after changing the config. Some sensors require running LibreHardwareMonitor as administrator. Actual sensors vary by hardware; unavailable temperatures show `--`. Keep the monitor's server local or otherwise restricted to trusted clients.
 
 Start the companion:
 
