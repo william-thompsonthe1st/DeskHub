@@ -20,7 +20,7 @@ Gather the parts and install the software below before starting. The [wiring ins
 
 - [Arduino IDE](https://www.arduino.cc/en/software/) and the [ESP32 board package by Espressif Systems](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html), for compiling and uploading the firmware.
 - [Python 3.11 or later for Windows](https://www.python.org/downloads/), for the PC companion. Install its Python packages with `pip install -r requirements.txt` as shown in the PC setup section.
-- Optional: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), only if you want CPU/GPU temperature readings. DeskHub works without it.
+- **Optional, disabled by default:** [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) provides CPU/GPU temperatures if you choose to enable them. DeskHub works without it.
 - Spotify desktop, for Spotify song information. The app must expose its media session to Windows.
 
 ### Arduino libraries
@@ -188,15 +188,24 @@ Start the companion:
 
 It keeps running in that window. To inspect the data without a board attached, run `.\.venv\Scripts\python pc\deskhub.py --preview`. Press Ctrl+C to stop. Spotify desktop must expose its media session to Windows; this uses Windows media metadata and does not require Spotify API credentials. The app name represents the foreground window's process, which may be a launcher or browser rather than a specific game or website. No listening history is uploaded by this project.
 
-## Data and troubleshooting
+## Data sources
 
 - Weather comes from [Open-Meteo's current weather API](https://open-meteo.com/en/docs), refreshed every 10 minutes. METAR and TAF come from the [Aviation Weather Center Data API](https://aviationweather.gov/data/api/), refreshed every 10 and 30 minutes respectively. These are the latest reports returned by the service, not necessarily reports issued today; some stations have no TAF. This dashboard is not a flight briefing source.
-- Spotify, the app, and temperatures update every few seconds. If a data source cannot be reached, its page shows unavailable; check the console for details.
-- If the display is blank, check power, I2C pins, address, controller and resolution. If it says `Waiting for PC...`, check the COM port, USB data cable, PC companion, and that no other program has the serial port open.
-- If PowerShell cannot find `requirements.txt` or `.venv\Scripts\python`, change to the folder containing this README and run the PC setup commands there. If `py -3` reports no installed Python but `python --version` works, use `python -m venv .venv`. If package installation fails, check the full error and your PC's internet access.
-- If the companion reports access denied for the COM port, close Arduino Serial Monitor and any other serial terminal or duplicate companion instance. Only one program can use the port at a time. Stop the companion before uploading a sketch, then start it again after upload completes.
-- If the button does nothing or continuously triggers, check that it connects D13 (GPIO 13) to GND **only when pressed**. Check its four-leg orientation and breadboard rows, and confirm the selected sketch's `BUTTON_PIN` matches the wiring.
-- The PC must stay on and the companion must be running. The ESP32 reconnects when data resumes; no Wi-Fi credentials are stored on it.
+- Spotify, the active app, and optional temperatures update every few seconds. The PC must stay on and the companion must be running. No Wi-Fi credentials are stored on the ESP32.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| PowerShell cannot find `requirements.txt` or `.venv\Scripts\python` | Change to the DeskHub folder containing this README and run the [PC setup commands](#2-configure-the-pc-companion) there. If `py -3` finds no Python but `python --version` works, use `python -m venv .venv`. |
+| `Serial connection: ... Access is denied` | Close Arduino Serial Monitor and other serial programs, including duplicate companion instances. Confirm the COM port in Arduino IDE or Device Manager matches `serial_port` in `config.json`. Stop the companion before uploading and restart it after upload completes. |
+| Upload fails with `No serial data received` | See the [BOOT and EN upload steps](#compile-and-upload). Check the selected board and port and use a USB data cable. |
+| Upload connects but fails with `Invalid head of packet` | With USB unplugged, remove the ESP32 from the breadboard and disconnect external wires. Reconnect directly to the PC with a different short USB data cable if available; retry at 115200 baud. See [Espressif's troubleshooting guide](https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html). |
+| Display is blank or says `Waiting for PC...` | Check display power, I2C pins, address, controller and resolution. For `Waiting for PC...`, check the companion, COM port and USB data cable. |
+| Button does nothing or repeatedly triggers | Check that D13 connects to GND **only when pressed**. Check the four-leg switch orientation and breadboard rows. |
+| Display says `Temps disabled` | This is expected by default. Temperature monitoring is optional; no LibreHardwareMonitor installation is needed for the other features. See [PC setup](#2-configure-the-pc-companion) to enable it later. |
+| `Temps unavailable` or connection refused | If you want temperatures, run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), enable **Options → Remote Web Server → Run**, and confirm the configured address and port match. To stop using it, set `enable_temperatures` to `false` or remove the setting, then restart the PC companion. No ESP32 re-upload is needed. |
+| Spotify, weather, METAR or TAF is unavailable | Check the console for details. Spotify must expose a Windows media session; weather and aviation reports require internet access. Some airports do not issue TAFs. |
 
 ## Project files and community
 
