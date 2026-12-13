@@ -49,6 +49,8 @@ The screen is monochrome: the software turns individual pixels on or off. The ac
 
 The following wiring matches the LAFVIN starter-kit ESP32 and its four-pin I2C OLED. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone.
 
+![Pinout diagram connecting an ESP32 to a four-pin I2C OLED](docs/lafvin-oled-wiring.svg)
+
 | OLED pin | ESP32 connection | Purpose |
 | --- | --- | --- |
 | `GND` | `GND` | Common ground |
