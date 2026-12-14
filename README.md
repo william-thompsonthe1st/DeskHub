@@ -2,6 +2,7 @@
 
 <img src="docs/deskhub-logo.png" alt="DeskHub logo" width="720">
 
+"Hop on the HUB"
 An initial, USB-connected dashboard for a Windows PC and an ESP32. It rotates between a clock/weather/PC temperature page, Spotify, the foreground application, the latest METAR, and the latest TAF. The PC collects the information; the ESP32 draws it in monochrome pixels. Long reports are limited to 700 characters.
 
 The pages rotate automatically; a pushbutton is optional and is not needed to use DeskHub. If connected, it changes display pages but does not control PC applications. An OLED is a self-lit display rather than an LCD.
@@ -13,7 +14,7 @@ Gather the parts and install the software below before starting. The [wiring ins
 ### Materials
 
 - Windows 10 version 1809 or later, or Windows 11 PC, with a USB port and internet access for weather and aviation data.
-- LAFVIN ESP32 development board and the kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED.
+- ESP32 development board and the kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED.
 - Four suitable jumper wires for the OLED. A breadboard and a normally open momentary pushbutton are optional; the button requires two additional wires.
 - A USB **data** cable compatible with the ESP32 board, for power, uploads, and PC communication.
 - Optional case: the three [CAD parts](cad/) plus 4 M2 screws, 4 M2.5 screws, 4 M2 washers, 4 M2.5 washers, and 2 hinge pins of 0.4-inch diameter. Confirm screw and pin lengths against the parts before purchasing.
