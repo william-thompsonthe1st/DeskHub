@@ -102,7 +102,7 @@ The [case CAD folder](cad/) contains the supplied Autodesk Inventor part files f
 | M2.5 washers | 4 |
 | Hinge pins, 0.4-inch (10.16 mm) diameter | 2 |
 
-The supplied files are editable `.ipt` parts, not print-ready STL files. Open them in compatible CAD software and export or prepare them for your chosen fabrication method. Screw lengths, hinge-pin lengths, tolerances, and hardware fit have not been verified; check the design and your components before fabrication or purchase.
+The supplied files are editable `.ipt` parts, not print-ready STL files. Open them in compatible CAD software and export or prepare them for your chosen fabrication method. You are welcome to design and make your own DeskHub case or adapt these parts to suit your setup. Screw lengths, hinge-pin lengths, tolerances, and hardware fit have not been verified; check the design and your components before fabrication or purchase.
 
 ## Recommended hardware assembly and wiring
 
@@ -270,6 +270,18 @@ If the display stays blank, stop the PC companion and open [`diagnostics/I2CScan
 
 The scanner temporarily replaces DeskHub **on the ESP32**, but the DeskHub source files remain on your PC. Close Serial Monitor and re-upload the appropriate DeskHub sketch afterward; then start the PC companion again.
 
+## Ideas for the future
+
+These are ideas for discussion, not implemented features or a promised roadmap:
+
+- Voice activation to navigate pages or trigger controls.
+- A motion sensor to wake the display when someone approaches.
+- More autonomy, such as operating selected dashboard features without the PC companion.
+- Additional sensors, display types, and customization options.
+- New case designs, mounting options, and other physical improvements.
+
+Ideas and contributions for both the software and the case are welcome. See the [contributing guide](CONTRIBUTING.md) for ways to participate.
+
 ## Project files and community
 
 - [`firmware/DeskHub/`](firmware/DeskHub/) and [`firmware/DeskHub_Large/`](firmware/DeskHub_Large/): Arduino C++ sketches.
@@ -277,7 +289,8 @@ The scanner temporarily replaces DeskHub **on the ESP32**, but the DeskHub sourc
 - [`Start DeskHub.cmd`](Start%20DeskHub.cmd) and [`Configure DeskHub.cmd`](Configure%20DeskHub.cmd): double-click Windows launchers.
 - [`Start DeskHub (Background).vbs`](Start%20DeskHub%20%28Background%29.vbs) and [`Stop DeskHub (Background).vbs`](Stop%20DeskHub%20%28Background%29.vbs): start and stop the background companion without a command window.
 - [`pc/deskhub.py`](pc/deskhub.py): Windows companion; [`config.example.json`](config.example.json): example settings.
+- [`cad/`](cad/): supplied case part designs; custom cases are welcome.
 - [Changelog](CHANGELOG.md), [contributing guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), and [security policy](SECURITY.md).
 - Licensed under the [MIT License](LICENSE). Third-party libraries and services have their own licenses and terms.
 
-This is an early prototype: the sketches have not yet been compiled or verified on the actual displays, and live data connections have not yet been tested in the development environment.
+This is an early prototype. Both sketches have compiled, but the latest features and the larger display have not yet been fully verified on physical hardware.
