@@ -179,14 +179,18 @@ void loop() {
     } else if (page == 2) {
       JsonArrayConst recent = data["recent_apps"].as<JsonArrayConst>();
       if (!recent.isNull() && recent.size() > 0) {
+        screen.setFont(u8g2_font_5x7_tf);
         for (unsigned int i = 0; i < recent.size() && i < 3; ++i) {
           int top = 16 + i * 16;
           drawBitmap16(String(recent[i]["icon"] | ""), 0, top);
-          screen.setCursor(20, top + 11);
+          screen.setCursor(20, top + 7);
           screen.print(i == 0 ? ">" : " ");
-          screen.setCursor(28, top + 11);
+          screen.setCursor(28, top + 7);
           screen.print(marquee(String(recent[i]["name"] | "--"), pageElapsed, 16));
+          screen.setCursor(28, top + 15);
+          screen.print(String(recent[i]["runtime"] | "--"));
         }
+        screen.setFont(u8g2_font_6x10_tf);
       } else {
         String app = data["app"] | "--";
         if (drawBitmap16(String(data["app_icon"] | ""), 0, 16)) {

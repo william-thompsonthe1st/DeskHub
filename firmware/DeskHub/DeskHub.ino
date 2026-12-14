@@ -187,10 +187,12 @@ void loop() {
         for (unsigned int i = 0; i < recent.size() && i < 3; ++i) {
           int top = 16 + i * 16;
           drawBitmap16(String(recent[i]["icon"] | ""), 0, top);
-          screen.setCursor(20, top + 4);
+          screen.setCursor(20, top);
           screen.print(i == 0 ? ">" : " ");
-          screen.setCursor(28, top + 4);
+          screen.setCursor(28, top);
           screen.print(marquee(String(recent[i]["name"] | "--"), pageElapsed, 16));
+          screen.setCursor(28, top + 8);
+          screen.print(String(recent[i]["runtime"] | "--"));
         }
       } else {
         String app = data["app"] | "--";

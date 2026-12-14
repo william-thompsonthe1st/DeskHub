@@ -6,6 +6,8 @@ Notable changes to this project will be documented here.
 
 ### Added
 
+- Show Windows process runtimes for recent apps when available.
+- Add the supplied DeskHub case CAD parts and case hardware list.
 - Show the current app and up to two recently used apps with icons on the Active Apps page.
 - Add the DeskHub logo to the project README.
 - Show Spotify album artwork as a 16 × 16 monochrome bitmap when Windows provides it.

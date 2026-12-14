@@ -100,7 +100,7 @@ def temperatures(config):
 
 def foreground():
     if sys.platform != "win32":
-        return "Windows required", ""
+        return "Windows required", "", None
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.GetForegroundWindow.restype = wintypes.HWND
     hwnd = user32.GetForegroundWindow()
@@ -114,9 +114,9 @@ def foreground():
             icon = icon_bitmap(process.exe())
         except (psutil.Error, OSError, TypeError, ValueError, AttributeError):
             icon = ""
-        return name, icon
+        return name, icon, process
     except (psutil.Error, ValueError):
-        return "No active app", ""
+        return "No active app", "", None
 
 
 class RecentApps:
@@ -125,14 +125,33 @@ class RecentApps:
         self.limit = limit
         self.items = []
 
-    def update(self, name, icon):
+    def update(self, name, icon, process):
         if name in ("No active app", "App unavailable", "Windows required") or not name:
             return []
         name = clean(name, 80)
         self.items = [item for item in self.items if item["name"].casefold() != name.casefold()]
-        self.items.insert(0, {"name": name, "icon": icon})
+        self.items.insert(0, {"name": name, "icon": icon, "process": process})
         del self.items[self.limit:]
-        return list(self.items)
+        result = []
+        for item in self.items:
+            runtime = "--"
+            try:
+                if item["process"] is not None:
+                    if item["process"].is_running():
+                        seconds = max(0, int(time.time() - item["process"].create_time()))
+                        minutes = seconds // 60
+                        if minutes >= 1440:
+                            runtime = f"{minutes // 1440}d {(minutes // 60) % 24}h"
+                        elif minutes >= 60:
+                            runtime = f"{minutes // 60}h {minutes % 60}m"
+                        else:
+                            runtime = f"{minutes}m"
+                    else:
+                        runtime = "closed"
+            except (psutil.Error, OSError, OverflowError, ValueError):
+                pass
+            result.append({"name": item["name"], "icon": item["icon"], "runtime": runtime})
+        return result
 
 
 def spotify_window_titles():
@@ -324,9 +343,9 @@ def main(should_stop=lambda: False):
         sampled_at = payload.pop("_music_sampled_at", None)
         if sampled_at is not None and payload["music_state"] == "playing" and payload["music_duration"] > 0:
             payload["music_position"] = min(payload["music_duration"], payload["music_position"] + int(time.monotonic() - sampled_at))
-        app, app_icon = safe(foreground, ("App unavailable", ""))
+        app, app_icon, app_process = safe(foreground, ("App unavailable", "", None))
         payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(app, 80), app_icon=app_icon,
-                       recent_apps=recent_apps.update(app, app_icon),
+                       recent_apps=recent_apps.update(app, app_icon, app_process),
                        carousel_idle_ms=timing_ms(config, "carousel_idle_seconds", 20, 600),
                        carousel_page_ms=timing_ms(config, "carousel_page_seconds", 15, 600),
                        scroll_row_ms=timing_ms(config, "report_scroll_seconds_per_line", 2, 60))

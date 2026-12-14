@@ -16,6 +16,7 @@ Gather the parts and install the software below before starting. The [wiring ins
 - LAFVIN ESP32 development board and the kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED.
 - Four suitable jumper wires for the OLED. A breadboard and a normally open momentary pushbutton are optional; the button requires two additional wires.
 - A USB **data** cable compatible with the ESP32 board, for power, uploads, and PC communication.
+- Optional case: the three [CAD parts](cad/) plus 4 M2 screws, 4 M2.5 screws, 4 M2 washers, 4 M2.5 washers, and 2 hinge pins of 0.4-inch diameter. Confirm screw and pin lengths against the parts before purchasing.
 - Optional future upgrade: a compatible 2.42-inch 128 × 64 SSD1309 I2C OLED with 3.3 V-compatible power and logic. Use its separate sketch and check its reset and interface requirements before wiring.
 
 ### Software to install
@@ -49,7 +50,7 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 | --- | --- | --- |
 | DeskHub | PC date and time, current weather, optional CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds when enabled |
 | Spotify | Song, artist, album, monochrome cover, playback state and progress when exposed by the Spotify desktop media session | Metadata every 3 seconds; progress advances between updates while playing |
-| Active apps | Current foreground app and up to two recently used apps, with monochrome icons when available | Every second |
+| Active apps | Current foreground app and up to two recently used apps, with icons and process runtimes when available | Every second |
 | METAR | Latest report available for the configured airport | Every 10 minutes |
 | TAF | Latest forecast available for the configured airport | Every 30 minutes |
 
@@ -59,7 +60,7 @@ By default, after **20 seconds of inactivity**, the display begins advancing aut
 
 Long date, weather, METAR, and TAF text scrolls vertically when needed, advancing one line every **two seconds by default** with a pause at each end. METAR and TAF scrolling resumes where it left off when the carousel returns to that report, so a long TAF can take multiple visits to finish before it returns to the top. Reports are limited to 700 characters. Long app names and Spotify titles, artists and albums scroll horizontally.
 
-The Active Apps page marks the current foreground app with `>` and shows up to two previously active apps underneath. The companion samples the foreground window once a second, so brief switches can be missed. The list builds while the companion is running, combines windows from the same process name, and resets when the companion restarts; it does not list every running application.
+The Active Apps page marks the current foreground app with `>` and shows up to two previously active apps underneath. Each runtime is the elapsed time since that app's associated Windows process started, not the time spent using it; `closed` means that process has exited and `--` means its runtime is unavailable. Some apps use multiple processes, so the displayed time can differ from when you opened the app. The companion samples the foreground window once a second, so brief switches can be missed. The list builds while the companion is running, combines windows from the same process name, and resets when the companion restarts; it does not list every running application.
 
 The Spotify page shows a 16 × 16 black-and-white album cover when Windows exposes artwork, plus a progress bar and elapsed/total time when timeline data is available. Unavailable times appear as `--:--`. A `>` symbol indicates playing and `||` indicates paused. These are status indicators, not playback controls. Album art, album and timing details depend on what the media session exposes; text remains visible if the artwork is unavailable.
 
@@ -88,6 +89,20 @@ Both example displays have the same 128 × 64 resolution: the larger one makes p
 | Future display | Optional 2.42-inch, 128 × 64 SSD1309 I2C OLED module, with 3.3 V-compatible power and logic, and its own reset circuit |
 
 The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply or extra sensors for this project. Optional PC temperatures come from the PC's own available sensors.
+
+### Optional DeskHub case
+
+The [case CAD folder](cad/) contains the supplied Autodesk Inventor part files for the [arm](cad/DeskHub%20Arm.ipt), [base](cad/DeskHub%20Base.ipt), and [top](cad/DeskHub%20Top.ipt). Case hardware:
+
+| Material | Quantity |
+| --- | --- |
+| M2 screws | 4 |
+| M2 washers | 4 |
+| M2.5 screws | 4 |
+| M2.5 washers | 4 |
+| Hinge pins, 0.4-inch (10.16 mm) diameter | 2 |
+
+The supplied files are editable `.ipt` parts, not print-ready STL files. Open them in compatible CAD software and export or prepare them for your chosen fabrication method. Screw lengths, hinge-pin lengths, tolerances, and hardware fit have not been verified; check the design and your components before fabrication or purchase.
 
 ## Recommended hardware assembly and wiring
 
