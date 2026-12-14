@@ -6,6 +6,7 @@ Notable changes to this project will be documented here.
 
 ### Added
 
+- A settings window for choosing a location, its time zone, an airport ICAO code, weather units, and the serial port; changes apply while the companion runs.
 - Show Windows process runtimes for recent apps when available.
 - Add the supplied DeskHub case CAD parts and case hardware list.
 - Show the current app and up to two recently used apps with icons on the Active Apps page.
@@ -20,11 +21,11 @@ Notable changes to this project will be documented here.
 - Optional debounced D13 (GPIO 13) pushbutton support, with automatic 15-second rotation after 20 seconds of inactivity even without a button.
 - Arduino C++ firmware for the LAFVIN kit's 0.96-inch SSD1306 OLED and a future 2.42-inch SSD1309 I2C OLED.
 - Windows companion for Spotify, foreground application, CPU/GPU temperatures, weather, date and time, METAR, and TAF.
-- Example settings for Woodhaven, NY 11421 and LaGuardia Airport (KLGA).
 - Installation, wiring, troubleshooting, license, contribution and security documentation.
 
 ### Changed
 
+- Leave date, time, weather, METAR, and TAF blank until the corresponding location or airport has been confirmed.
 - Show Spotify artist, album, playback status, elapsed/total time, and a progress bar when the media session supplies them.
 - Show each carousel page for 15 seconds and scroll long reports at a fixed, slower rate, resuming across visits.
 - Checksum serial frames, buffer incoming data and retain the last complete packet to reduce flickering or mixed content; update firmware and PC companion together.

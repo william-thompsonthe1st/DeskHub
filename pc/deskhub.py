@@ -13,6 +13,7 @@ import time
 import urllib.parse
 import urllib.request
 import zlib
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psutil
 import serial
@@ -33,9 +34,12 @@ def request_json(url):
 
 
 def weather(config):
-    lat, lon = config.get("latitude"), config.get("longitude")
-    if lat is None or lon is None:
-        return "Set location in config"
+    location = config.get("location") or {}
+    if not isinstance(location, dict):
+        return ""
+    lat, lon = location.get("latitude"), location.get("longitude")
+    if lat is None or lon is None or not location.get("timezone"):
+        return ""
     query = urllib.parse.urlencode({"latitude": lat, "longitude": lon,
         "current": "temperature_2m,weather_code", "temperature_unit": config.get("temperature_unit", "fahrenheit")})
     current = request_json("https://api.open-meteo.com/v1/forecast?" + query)["current"]
@@ -46,15 +50,40 @@ def weather(config):
 
 
 def aviation(config, kind):
+    if config.get("airport_confirmed") is not True:
+        return ""
     station = str(config.get("airport_icao", "")).strip().upper()
     if not station:
-        return "Set airport ICAO in config"
+        return ""
     if not re.fullmatch(r"[A-Z0-9]{4}", station):
         return "Invalid airport ICAO"
     query = urllib.parse.urlencode({"ids": station, "format": "json"})
     records = request_json(f"https://aviationweather.gov/api/site/{kind}?{query}")
     key = "rawOb" if kind == "metar" else "rawTAF"
     return records[0].get(key, "Report unavailable") if records else "No report available"
+
+
+def location_clock(config):
+    location = config.get("location") or {}
+    if not isinstance(location, dict):
+        return ""
+    zone = location.get("timezone")
+    if not zone:
+        return ""
+    try:
+        return dt.datetime.now(ZoneInfo(zone)).strftime("%a %b %d %H:%M")
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
+        return ""
+
+
+def source_key(key, config):
+    if key == "weather":
+        return (json.dumps(config.get("location"), sort_keys=True), config.get("temperature_unit"))
+    if key in ("metar", "taf"):
+        return (config.get("airport_icao"), config.get("airport_confirmed"))
+    if key == "temps":
+        return (config.get("enable_temperatures"), config.get("hardware_monitor_url"))
+    return ()
 
 
 def temperatures(config):
@@ -316,35 +345,58 @@ def main(should_stop=lambda: False):
     args = parser.parse_args()
     with open(args.config, encoding="utf-8") as file:
         config = json.load(file)
-    shared = {"weather": "Loading...", "metar": "Loading...", "taf": "Loading...", "temps": "Loading...", **empty_music("Loading...")}
+    shared = {"weather": "", "metar": "", "taf": "", "temps": "Loading...", **empty_music("Loading...")}
     lock = threading.Lock()
     def poll(key, interval, fn, fallback):
-        while True:
-            value = safe(fn, fallback)
+        last_key = None
+        next_poll = 0.0
+        while not should_stop():
             with lock:
-                if key == "music":
-                    shared.update(value)
-                    shared["_music_sampled_at"] = time.monotonic()
-                else:
-                    shared[key] = clean(value)
-            time.sleep(interval)
-    jobs = [("weather", 600, lambda: weather(config), "Weather unavailable"),
-            ("metar", 600, lambda: aviation(config, "metar"), "METAR unavailable"),
-            ("taf", 1800, lambda: aviation(config, "taf"), "TAF unavailable"),
-            ("temps", 3, lambda: temperatures(config), "Temps unavailable"),
-            ("music", 3, lambda: asyncio.run(spotify()), empty_music("Spotify unavailable"))]
+                snapshot = dict(config)
+            signature = source_key(key, snapshot)
+            if signature == last_key and time.monotonic() < next_poll:
+                time.sleep(1)
+                continue
+            value = safe(lambda: fn(snapshot), fallback)
+            with lock:
+                if signature == source_key(key, config):
+                    if key == "music":
+                        shared.update(value)
+                        shared["_music_sampled_at"] = time.monotonic()
+                    else:
+                        shared[key] = clean(value)
+                    last_key = signature
+                    next_poll = time.monotonic() + interval
+    jobs = [("weather", 600, weather, "Weather unavailable"),
+            ("metar", 600, lambda cfg: aviation(cfg, "metar"), "METAR unavailable"),
+            ("taf", 1800, lambda cfg: aviation(cfg, "taf"), "TAF unavailable"),
+            ("temps", 3, temperatures, "Temps unavailable"),
+            ("music", 3, lambda cfg: asyncio.run(spotify()), empty_music("Spotify unavailable"))]
     for key, interval, fn, fallback in jobs:
         threading.Thread(target=poll, args=(key, interval, fn, fallback), daemon=True).start()
     connection = None
+    connected_port = None
+    port_notified = False
     recent_apps = RecentApps()
     while not should_stop():
+        try:
+            with open(args.config, encoding="utf-8") as file:
+                updated = json.load(file)
+            if isinstance(updated, dict):
+                with lock:
+                    for key in ("weather", "metar", "taf"):
+                        if source_key(key, updated) != source_key(key, config):
+                            shared[key] = ""
+                    config = updated
+        except (OSError, ValueError):
+            pass  # Keep the last valid configuration while a file is being edited.
         with lock:
             payload = dict(shared)
         sampled_at = payload.pop("_music_sampled_at", None)
         if sampled_at is not None and payload["music_state"] == "playing" and payload["music_duration"] > 0:
             payload["music_position"] = min(payload["music_duration"], payload["music_position"] + int(time.monotonic() - sampled_at))
         app, app_icon, app_process = safe(foreground, ("App unavailable", "", None))
-        payload.update(clock=dt.datetime.now().strftime("%a %b %d %H:%M"), app=clean(app, 80), app_icon=app_icon,
+        payload.update(clock=location_clock(config), app=clean(app, 80), app_icon=app_icon,
                        recent_apps=recent_apps.update(app, app_icon, app_process),
                        carousel_idle_ms=timing_ms(config, "carousel_idle_seconds", 20, 600),
                        carousel_page_ms=timing_ms(config, "carousel_page_seconds", 15, 600),
@@ -354,8 +406,21 @@ def main(should_stop=lambda: False):
             print(line[10:].decode("ascii"), end="", flush=True)
         else:
             try:
+                port = str(config.get("serial_port") or "").strip()
+                if connection is not None and port != connected_port:
+                    connection.close()
+                    connection = None
+                    connected_port = None
+                if not port:
+                    if not port_notified:
+                        print("Serial port not set. Open Configure DeskHub.cmd to choose it.", flush=True)
+                        port_notified = True
+                    time.sleep(1)
+                    continue
+                port_notified = False
                 if connection is None:
-                    connection = serial.Serial(config["serial_port"], 115200, timeout=1, write_timeout=2)
+                    connection = serial.Serial(port, 115200, timeout=1, write_timeout=2)
+                    connected_port = port
                     time.sleep(2)  # Many ESP32 boards reset when the port opens.
                     print(f"Connected to {config['serial_port']}.", flush=True)
                 connection.write(line)

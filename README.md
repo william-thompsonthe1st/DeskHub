@@ -41,7 +41,7 @@ Install these through Arduino IDE's **Library Manager**, as detailed in [Arduino
 | Adafruit BusIO | Required dependency | — |
 | U8g2 | — | Required |
 
-The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` and `SerialFrame.h` in the same folder as the sketch; they are part of DeskHub, not libraries to install. The PC companion uses the separate Python packages `pyserial`, `psutil`, `Pillow`, and `winrt-Windows.Media.Control`, listed in [requirements.txt](requirements.txt).
+The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` and `SerialFrame.h` in the same folder as the sketch; they are part of DeskHub, not libraries to install. The PC companion uses the separate Python packages `pyserial`, `psutil`, `Pillow`, `tzdata`, and `winrt-Windows.Media.Control`, listed in [requirements.txt](requirements.txt).
 
 ## How it works
 
@@ -51,13 +51,13 @@ The Windows companion is a separate **Python** program. It reads the Windows Spo
 
 | Display page | Information | Refresh |
 | --- | --- | --- |
-| DeskHub | PC date and time, current weather, optional CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds when enabled |
+| DeskHub | Selected location's date, time and weather; optional CPU and GPU temperatures | Clock every second; weather every 10 minutes; temperatures every 3 seconds when enabled |
 | Spotify | Song, artist, album, monochrome cover, playback state and progress when exposed by the Spotify desktop media session | Metadata every 3 seconds; progress advances between updates while playing |
 | Active apps | Current foreground app and up to two recently used apps, with icons and process runtimes when available | Every second |
 | METAR | Latest report available for the configured airport | Every 10 minutes |
 | TAF | Latest forecast available for the configured airport | Every 30 minutes |
 
-The weather defaults to Woodhaven, Queens, NY 11421, and the airport defaults to `KLGA` (LaGuardia). PC temperatures are in Celsius; weather defaults to Fahrenheit. Change these settings in your local configuration file.
+Date, time, weather, METAR, and TAF stay blank until you choose a location and airport in the settings window. The two choices are independent. PC temperatures are in Celsius; weather defaults to Fahrenheit.
 
 By default, after **20 seconds of inactivity**, the display begins advancing automatically, with each page shown for **15 seconds**. Both timings can be changed in `config.json`. No button or breadboard is required. If you choose to connect a button, each press advances one page and pauses automatic rotation until the configured inactivity period passes; holding it does not repeatedly advance.
 
@@ -184,9 +184,14 @@ If upload stops at `Connecting...` or reports `No serial data received`, close t
 ### Double-click setup (no PowerShell required)
 
 1. Install [Python 3.11 or later](https://www.python.org/downloads/) for Windows. Make sure the installer makes `python` or the Python launcher `py` available from the command line.
-2. In File Explorer, open the DeskHub project folder and double-click **Configure DeskHub.cmd**. If Windows hides file extensions, it may appear as **Configure DeskHub**. This opens `config.json` in Notepad, creating it from the example if necessary. Set `serial_port` to the ESP32's COM port, then save and close Notepad.
-3. Close Arduino Serial Monitor, then double-click **Start DeskHub.cmd** (or **Start DeskHub**). On first use it creates a local `.venv` and installs the packages in `requirements.txt`; this needs internet access. Later starts reuse that environment.
-4. Leave the command window open while using DeskHub. Press Ctrl+C there to stop it. The launcher uses a Windows command window; PowerShell is not required.
+2. In File Explorer, open the DeskHub project folder and double-click **Configure DeskHub.cmd** (or **Configure DeskHub** if extensions are hidden). On first use it creates a local `.venv` and installs the packages in `requirements.txt`; this requires internet access.
+3. In DeskHub Settings, enter the ESP32's COM port from Arduino IDE or Device Manager. Search for a city, neighborhood, or postal code, select the correct result and time zone, and enter a four-character airport ICAO code. Both location and airport are optional. Choose Fahrenheit or Celsius and click **Save settings**.
+4. Close Arduino Serial Monitor, then double-click **Start DeskHub.cmd** (or **Start DeskHub**). Later starts reuse the Python environment.
+5. Leave the command window open while using DeskHub. Press Ctrl+C there to stop it. The launcher uses a Windows command window; PowerShell is not required.
+
+To change your location or airport at any time, open **Configure DeskHub.cmd** again, choose the new values, and save. A running companion picks up changes automatically. Use **Clear location** to blank date, time, and weather, or clear the airport field to blank METAR and TAF. Search results depend on [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api); if a neighborhood is missing, try a nearby city. An internet connection is needed for the search and for weather and aviation data. The selected location controls the date/time time zone as well as weather.
+
+Existing `config.json` files are preserved when updating. Older coordinate and airport values are not automatically treated as confirmed presets: select a location and save the airport in the settings window to use them with this version. Other settings are preserved. The settings file remains local and is ignored by Git.
 
 If the launcher reports that Python is missing, install it from python.org and try again. If the COM port is busy, close Arduino Serial Monitor and other DeskHub instances. For upload, stop the companion first; start it again after upload finishes.
 
@@ -196,7 +201,7 @@ After completing the one-time setup above, stop the command-window version and d
 
 Background messages and errors are written to `deskhub.log` in the project folder; it is ignored by Git. If background startup reports missing packages, run **Start DeskHub.cmd** once to complete setup. This starts a program on the PC; closing an Arduino window does not stop the background instance.
 
-After updating from an older version, run **Start DeskHub.cmd** once so it can install the Pillow image library needed for album covers. Then stop it and resume using the background launcher if desired. If Pillow or artwork is unavailable, the other Spotify information continues to work.
+After updating from an older version, run **Configure DeskHub.cmd** or **Start DeskHub.cmd** once so it can install any newly required packages, including time-zone data. Then use the background launcher if desired. If Pillow or artwork is unavailable, the other Spotify information continues to work.
 
 ### Manual PowerShell setup (optional)
 
@@ -220,9 +225,9 @@ The version should be Python 3.11 or later. If `python` is not recognized, enabl
 
 ### Settings and optional temperatures
 
-The example config is set to Woodhaven, Queens, ZIP 11421 (approximate coordinates 40.69134, -73.85851), and airport `KLGA`. Set `serial_port` to the COM port shown in Arduino IDE or Device Manager; `COM3` is only an example. `temperature_unit` is `fahrenheit` or `celsius` for local weather; PC sensor temperatures are always Celsius. The local `config.json` is ignored by Git so it can contain your own settings.
+The example config contains no location, airport, or serial port. Use the settings window to select them; the local `config.json` stores your selections. Weather units are `fahrenheit` or `celsius`; PC sensor temperatures are always Celsius. If the serial port is blank, the companion waits until you choose one.
 
-To change the carousel, open **Configure DeskHub.cmd** and add or edit these entries inside the existing `config.json` object, keeping the other settings and separating entries with commas:
+For advanced settings such as the carousel, open `config.json` in a text editor and add or edit these entries inside the existing object, keeping the other settings and separating entries with commas:
 
 ```json
 "carousel_idle_seconds": 20,
@@ -230,7 +235,7 @@ To change the carousel, open **Configure DeskHub.cmd** and add or edit these ent
 "report_scroll_seconds_per_line": 2
 ```
 
-The first setting controls the inactivity delay, the second controls how long each page stays visible, and the third controls the vertical report-scroll speed. Idle and page values can be 1–600 seconds; scroll speed can be 1–60 seconds per line. Decimal seconds are supported. Missing or invalid values use the defaults shown above. Save the file and restart the PC companion for changes to take effect; the current firmware receives the timing settings over USB.
+The first setting controls the inactivity delay, the second controls how long each page stays visible, and the third controls the vertical report-scroll speed. Idle and page values can be 1–600 seconds; scroll speed can be 1–60 seconds per line. Decimal seconds are supported. Missing or invalid values use the defaults shown above. Save the file; the companion detects changes and sends timing settings to the firmware over USB.
 
 Temperature monitoring is **optional and disabled by default**. Unless `enable_temperatures` is explicitly set to `true` in `config.json`, the display shows `Temps disabled` and DeskHub does not try to contact LibreHardwareMonitor. You do not need that application for the other pages.
 
@@ -246,7 +251,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 
 ## Data sources
 
-- Weather comes from [Open-Meteo's current weather API](https://open-meteo.com/en/docs), refreshed every 10 minutes. METAR and TAF come from the [Aviation Weather Center Data API](https://aviationweather.gov/data/api/), refreshed every 10 and 30 minutes respectively. These are the latest reports returned by the service, not necessarily reports issued today; some stations have no TAF. This dashboard is not a flight briefing source.
+- Location searches use [Open-Meteo's geocoding API](https://open-meteo.com/en/docs/geocoding-api), and weather comes from its [current weather API](https://open-meteo.com/en/docs), refreshed every 10 minutes. METAR and TAF come from the [Aviation Weather Center Data API](https://aviationweather.gov/data/api/), refreshed every 10 and 30 minutes respectively. These are the latest reports returned by the service, not necessarily reports issued today; some stations have no TAF. This dashboard is not a flight briefing source.
 - Spotify, the active app, and optional temperatures update every few seconds. The PC must stay on and the companion must be running. No Wi-Fi credentials are stored on the ESP32.
 
 ## Troubleshooting
@@ -265,6 +270,7 @@ It keeps running in that window. To inspect the data without a board attached, r
 | Button does nothing or repeatedly triggers | Check that D13 connects to GND **only when pressed**. Check the four-leg switch orientation and breadboard rows. |
 | Display says `Temps disabled` | This is expected by default. Temperature monitoring is optional; no LibreHardwareMonitor installation is needed for the other features. See [PC setup](#2-configure-the-pc-companion) to enable it later. |
 | `Temps unavailable` or connection refused | If you want temperatures, run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), enable **Options → Remote Web Server → Run**, and confirm the configured address and port match. To stop using it, set `enable_temperatures` to `false` or remove the setting, then restart the PC companion. No ESP32 re-upload is needed. |
+| Date/time, weather, METAR or TAF is blank | Open **Configure DeskHub.cmd**, select a location and/or enter an ICAO airport code, then save. Existing settings from older versions need to be confirmed. |
 | Spotify, weather, METAR or TAF is unavailable | Check the console for details. Spotify must expose a Windows media session; weather and aviation reports require internet access. Some airports do not issue TAFs. |
 
 ### Check whether the ESP32 detects the OLED
