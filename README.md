@@ -14,11 +14,13 @@ Gather the parts and install the software below before starting. The [wiring ins
 ### Materials
 
 - Windows 10 version 1809 or later, or Windows 11 PC, with a USB port and internet access for weather and aviation data.
-- ESP32 development board and the kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED.
+- A compatible ESP32 development board and a 128 × 64 SSD1306 I2C OLED, such as a common 0.96-inch module. LAFVIN hardware is one example; it is not required.
 - Four suitable jumper wires for the OLED. A breadboard and a normally open momentary pushbutton are optional; the button requires two additional wires.
 - A USB **data** cable compatible with the ESP32 board, for power, uploads, and PC communication.
 - Optional case: the three [CAD parts](cad/) plus 4 M2 screws, 4 M2.5 screws, 4 M2 washers, 4 M2.5 washers, and 2 hinge pins of 0.4-inch diameter. Confirm screw and pin lengths against the parts before purchasing.
-- Optional future upgrade: a compatible 2.42-inch 128 × 64 SSD1309 I2C OLED with 3.3 V-compatible power and logic. Use its separate sketch and check its reset and interface requirements before wiring.
+- Optional display alternative: a compatible 128 × 64 SSD1309 I2C OLED, such as a 2.42-inch module, with 3.3 V-compatible power and logic. Use its separate sketch and check its reset and interface requirements before wiring.
+
+Parts do not need to come from a particular brand or kit. Choose a board supported by the Arduino ESP32 package with a USB serial connection, suitable 3.3 V power, and usable I2C pins. Other displays and parts can work if they meet the interface, voltage, and software requirements below; different controllers, resolutions, or pin assignments can require code or wiring changes. The case files are optional and may need adjustment to fit different components.
 
 ### Software to install
 
@@ -31,7 +33,7 @@ Gather the parts and install the software below before starting. The [wiring ins
 
 Install these through Arduino IDE's **Library Manager**, as detailed in [Arduino setup](#arduino-board-package-and-libraries):
 
-| Library | Current 0.96-inch screen | Future 2.42-inch screen |
+| Library | 128 × 64 SSD1306 screen | 128 × 64 SSD1309 screen |
 | --- | --- | --- |
 | ArduinoJson **6.21.6** | Required | Required |
 | Adafruit SSD1306 | Required | — |
@@ -43,7 +45,7 @@ The ESP32 board package provides `Wire.h`. Keep the included `PageController.h` 
 
 ## How it works
 
-The two `.ino` sketches are **Arduino C++** and can be opened, compiled, and uploaded using the Arduino IDE. One sketch is for the LAFVIN starter-kit display and one is for a compatible larger display; upload only the one for the screen connected to your ESP32.
+The two `.ino` sketches are **Arduino C++** and can be opened, compiled, and uploaded using the Arduino IDE. One sketch supports a 128 × 64 SSD1306 I2C display and the other supports a compatible 128 × 64 SSD1309 I2C display; upload only the one for the screen connected to your ESP32.
 
 The Windows companion is a separate **Python** program. It reads the Windows Spotify media session and foreground process, optionally obtains temperatures from LibreHardwareMonitor, downloads weather and aviation reports, and sends compact checksummed JSON frames over USB once a second. The ESP32 rejects damaged frames and retains the last complete update. The ESP32 does not connect to Wi-Fi and does not run the Python program. The companion must run while the display is in use.
 
@@ -69,27 +71,27 @@ The Spotify page shows a 16 × 16 black-and-white album cover when Windows expos
 
 | Display | Arduino sketch | Controller and interface |
 | --- | --- | --- |
-| Current LAFVIN kit, 0.96-inch | `firmware/DeskHub/DeskHub.ino` | 128 × 64 SSD1306, I2C |
-| Future 2.42-inch option | `firmware/DeskHub_Large/DeskHub_Large.ino` | 128 × 64 SSD1309, I2C |
+| SSD1306 display, e.g. 0.96-inch | `firmware/DeskHub/DeskHub.ino` | 128 × 64 SSD1306, I2C |
+| SSD1309 display, e.g. 2.42-inch | `firmware/DeskHub_Large/DeskHub_Large.ino` | 128 × 64 SSD1309, I2C |
 
 The [LAFVIN kit manual](https://manuals.plus/lafvin/esp32-basic-starter-kit-manual.pdf) identifies the included OLED as a 128 × 64 SSD1306. For the larger version, an example is a [2.42-inch 128 × 64 SSD1309 I2C module](https://innovicetech.com/product/2-42-inch-oled-display-ssd1309-i2c/). Check the controller, interface, voltage and pin labels on the actual module before buying or wiring it; some 2.42-inch screens use SPI by default or need hardware reconfiguration for I2C.
 
-Both example displays have the same 128 × 64 resolution: the larger one makes pixels and text physically bigger, but does not show more content at once. Both sketches use the same PC companion and configuration. If you later choose a screen with a different resolution or controller, its firmware and layout will need adaptation.
+Both example displays have the same 128 × 64 resolution: the larger one makes pixels and text physically bigger, but does not show more content at once. Physical size and brand alone do not determine compatibility; check the controller, resolution, interface, power, and reset requirements. Both sketches use the same PC companion and configuration. A screen with a different resolution or controller may need firmware and layout changes.
 
 ## Hardware requirements
 
 | Part | Requirement |
 | --- | --- |
 | Computer | Windows 10 version 1809 or later, or Windows 11, with a USB port and internet access for weather and aviation data |
-| ESP32 | LAFVIN ESP32 development board from the basic starter kit |
-| Current display | The kit's 0.96-inch, 128 × 64 SSD1306 I2C OLED |
+| ESP32 | Compatible ESP32 development board supported by the Arduino ESP32 package; LAFVIN is not required |
+| SSD1306 display | 128 × 64 SSD1306 I2C OLED, with 3.3 V-compatible power and logic |
 | USB cable | A USB **data** cable that fits the ESP32 board; it supplies power and carries data to and from the PC |
 | Pushbutton | Optional normally open momentary pushbutton switch |
 | Jumper wires | Four wires for the OLED; two more only if using a button |
 | Breadboard | Optional; not needed for the direct OLED connections |
-| Future display | Optional 2.42-inch, 128 × 64 SSD1309 I2C OLED module, with 3.3 V-compatible power and logic, and its own reset circuit |
+| SSD1309 alternative | Compatible 128 × 64 SSD1309 I2C OLED module, with 3.3 V-compatible power and logic, and its own reset circuit |
 
-The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. The kit display does not need a separate power supply or extra sensors for this project. Optional PC temperatures come from the PC's own available sensors.
+The screen is monochrome: the software turns individual pixels on or off. The actual lit-pixel color depends on the OLED module. A compatible low-power display can be powered from the ESP32 board's 3.3 V output if the board can supply the module's required current. Extra sensors are not required; optional PC temperatures come from the PC's own available sensors.
 
 ### Optional DeskHub case
 
@@ -107,7 +109,7 @@ The supplied files are editable `.ipt` parts, not print-ready STL files. Open th
 
 ## Recommended hardware assembly and wiring
 
-The following wiring matches the LAFVIN starter-kit ESP32 and its four-pin I2C OLED. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone. If the ESP32 gets hot quickly or its power LED goes out, unplug USB immediately and let it cool; do not keep powering it until the wiring or hardware has been checked.
+The following wiring is an example for a classic ESP32 development board and a four-pin, 3.3 V-compatible I2C OLED; the LAFVIN kit is one compatible example. **Disconnect the USB cable while making or changing connections.** Read the labels on the actual module: pin order can vary, so do not wire by position alone. Other ESP32 boards can have different pin availability or labels: choose suitable GPIOs and update `SDA_PIN`, `SCL_PIN`, and, if using a button, `BUTTON_PIN` in the selected sketch. If the ESP32 gets hot quickly or its power LED goes out, unplug USB immediately and let it cool; do not keep powering it until the wiring or hardware has been checked.
 
 ![User-provided reference image showing an ESP32, OLED, button and breadboard](docs/deskhub-wiring-reference.png)
 
@@ -123,8 +125,8 @@ Connect the OLED's four exposed header pins **directly** to the ESP32 with separ
 | `SCL` | `GPIO 22` (often labeled `22`) | I2C clock |
 
 ```text
-LAFVIN ESP32                    0.96-inch I2C OLED
-------------                    -------------------
+Example ESP32 board             Compatible I2C OLED
+-------------------             -------------------
 3V3  -------------------------- VCC / VIN
 GND  -------------------------- GND
 GPIO 21 ----------------------- SDA
@@ -171,7 +173,7 @@ When prompted to install dependencies, choose **Install all**. You can also sear
 
 ### Compile and upload
 
-1. Open the sketch for your display from the table above. Select the ESP32 board matching your LAFVIN kit under **Tools → Board**, and its COM port under **Tools → Port**. For the LAFVIN ESP32 tested with this project, set **Tools → Flash Size → 4MB (32Mb)**; choose the actual flash size if using a different board.
+1. Open the sketch for your display from the table above. Select the actual ESP32 board under **Tools → Board**, and its COM port under **Tools → Port**. For the LAFVIN ESP32 tested with this project, set **Tools → Flash Size → 4MB (32Mb)**; choose the actual flash size if using a different board.
 2. Select **Sketch → Verify/Compile**. If a header is missing, check the library name and installation in Library Manager; if `PageController.h` or `SerialFrame.h` is missing, restore it to the sketch folder.
 3. Select **Sketch → Upload**. Close Arduino Serial Monitor afterward so the PC companion can use the port. The larger-screen sketch assumes an I2C module with its own reset circuit; use the actual module's wiring and setup instructions if it has additional pins.
 
