@@ -1,0 +1,86 @@
+"""Build a DeskHub preview from the adjacent STEP parts. All distances in mm."""
+from math import sin, cos, radians
+from pathlib import Path
+
+
+def layout(lower, upper, tilt):
+    """Return part name, pivot, X rotation and reversal about local Y."""
+    a, b = radians(lower), radians(upper)
+    p = (0., -10.056, 12.7)
+    q = (0., p[1] + 50.8*sin(a), p[2] + 50.8*cos(a))
+    r = (0., q[1] - 50.8*sin(b), q[2] + 50.8*cos(b))
+
+    def shift(pivot, dx):
+        return (dx, pivot[1], pivot[2])
+
+    yield 'DeskHub Base', (0., 0., 0.), 0., False
+    yield 'DeskHub Display Case', r, 90.-tilt, False
+    yield 'Modular Truss Link', p, -lower, False
+    yield 'Modular Truss Link', r, upper, True
+    yield 'Elbow Friction Disc', q, 0., False
+    for joint, pivot, offset in [('End', p, 0.), ('End', r, .145), ('Elbow', q, 0.)]:
+        if joint == 'End':
+            for sign in (-1, 1):
+                yield 'End Friction Shim', shift(pivot, sign*6.19125), 0., False
+        for kind in (' Pivot Bolt', ' Shoulder Sleeve'):
+            yield joint+kind, shift(pivot, offset), 0., False
+        yield 'M6 Thumb Nut', shift(pivot, -9.8425 if joint == 'Elbow' else offset), 0., False
+
+
+def preview(folder):
+    import FreeCAD as App
+    import FreeCADGui as Gui
+    import Part
+    try:
+        from PySide import QtWidgets as Qt
+    except ImportError:
+        from PySide import QtGui as Qt
+
+    entries = list(layout(25., 30., 10.))
+    shapes = {name: Part.read(str(folder / (name+'.step'))) for name in dict.fromkeys(e[0] for e in entries)}
+    doc = App.newDocument('DeskHub')
+    objects = []
+    for name, *_ in entries:
+        obj = doc.addObject('Part::Feature', 'Component')
+        obj.Label = name
+        obj.Shape = shapes[name].copy()
+        objects.append(obj)
+
+    dialog = Qt.QDialog(Gui.getMainWindow())
+    dialog.setWindowTitle('DeskHub positioning')
+    form = Qt.QFormLayout(dialog)
+    controls = []
+    for title, value, lo, hi in [('Lower link back', 25, 12, 40),
+                                  ('Upper link forward', 30, 12, 40),
+                                  ('Display tilt up', 10, 0, 15)]:
+        field = Qt.QDoubleSpinBox()
+        field.setRange(lo, hi)
+        field.setSingleStep(1.)
+        field.setSuffix(' deg')
+        field.setValue(value)
+        form.addRow(title, field)
+        controls.append(field)
+
+    def update(*args):
+        angles = [c.value() for c in controls]
+        for obj, (_, pivot, angle, flip) in zip(objects, layout(*angles)):
+            rot = App.Rotation(App.Vector(1, 0, 0), angle)
+            if flip:
+                rot = rot.multiply(App.Rotation(App.Vector(0, 1, 0), 180))
+            obj.Placement = App.Placement(App.Vector(*pivot), rot)
+        doc.recompute()
+
+    for field in controls:
+        field.valueChanged.connect(update)
+    done = Qt.QPushButton('Keep position')
+    done.clicked.connect(dialog.accept)
+    form.addRow(done)
+    update()
+    view = Gui.activeDocument().activeView()
+    view.viewAxonometric()
+    view.fitAll()
+    dialog.exec_()
+    dialog.deleteLater()
+
+
+preview(Path(__file__).resolve().parent / 'Parts')
