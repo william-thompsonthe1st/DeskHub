@@ -2,7 +2,7 @@
 
 ## Release and setup
 
-`main` contains the Windows Python companion, the two Arduino sketches and the enclosure CAD. The [v0.1.0 release draft](https://github.com/william-thompsonthe1st/DeskHub/releases/edit/untagged-1586501e421d2c6cb9d5) documents the first source snapshot. Publication is pending. See [the changelog](CHANGELOG.md) for scope.
+`main` contains the Windows Python companion, the two Arduino sketches and the enclosure CAD. The published [v0.1.0](https://github.com/william-thompsonthe1st/DeskHub/releases/tag/v0.1.0) release is the first tagged source snapshot. GitHub provides ZIP and tar.gz archives. See [the changelog](CHANGELOG.md) for scope.
 
 Use the Windows companion and firmware from the same revision. Start with the [README](README.md) for wiring and setup. Choose the SSD1306 or SSD1309 sketch in [firmware](firmware/) for the display in use. Use [Configure DeskHub.cmd](Configure%20DeskHub.cmd) to select the serial port, weather location and airport. Leave temperature monitoring disabled unless you intend to use LibreHardwareMonitor.
 

@@ -4,7 +4,9 @@ Notable changes to this project will be documented here.
 
 ## Unreleased
 
-The initial `v0.1.0` source release is drafted for the ESP32 dashboard and Windows companion. Publication is pending.
+## [v0.1.0](https://github.com/william-thompsonthe1st/DeskHub/releases/tag/v0.1.0) (2026-12-31)
+
+The first source release covers the ESP32 dashboard, Windows companion and enclosure CAD.
 
 ### Added
 
