@@ -300,6 +300,6 @@ Ideas and contributions for both the software and the case are welcome. See the 
 - [`pc/deskhub.py`](pc/deskhub.py): Windows companion; [`config.example.json`](config.example.json): example settings.
 - [`cad/`](cad/): supplied case part designs; custom cases are welcome.
 - [Changelog](CHANGELOG.md), [contributing guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), and [security policy](SECURITY.md).
-- Licensed under the [MIT License](LICENSE). Third-party libraries and services have their own licenses and terms.
+- Licensed under the [MIT License](LICENSE). See [third-party acknowledgments](NOTICE.md) for dependencies, data sources, and media attribution.
 
 This is an early prototype. Both sketches have compiled, but the latest features and the larger display have not yet been fully verified on physical hardware.
