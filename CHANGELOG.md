@@ -4,7 +4,12 @@ Notable changes to this project will be documented here.
 
 ## Unreleased
 
+The initial `v0.1.0` source release is drafted for the ESP32 dashboard and Windows companion. Publication is pending.
+
 ### Added
+
+- Modular two-link display arm with STEP parts, an adjustable FreeCAD preview, and a dimensioned assembly DWG.
+- Repository topics and [third-party acknowledgments](NOTICE.md) for weather data, aviation reports and media.
 
 - A settings window for choosing a location, its time zone, an airport ICAO code, weather units, and the serial port; changes apply while the companion runs.
 - Show Windows process runtimes for recent apps when available.
@@ -24,6 +29,8 @@ Notable changes to this project will be documented here.
 - Installation, wiring, troubleshooting, license, contribution and security documentation.
 
 ### Changed
+
+- Use the maintainer's GitHub username in the MIT copyright notice.
 
 - Leave date, time, weather, METAR, and TAF blank until the corresponding location or airport has been confirmed.
 - Show Spotify artist, album, playback status, elapsed/total time, and a progress bar when the media session supplies them.
